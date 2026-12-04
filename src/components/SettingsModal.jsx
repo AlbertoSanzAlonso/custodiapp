@@ -25,7 +25,9 @@ export const DEFAULT_SETTINGS = {
   vacationStart2026: 'me',
   vacationPickup: '10:00',
   vacationDropoff: '20:00',
-  monthlySupport: 250
+  hasSupport: true,
+  monthlySupport: 250,
+  temporaryAddons: []
 };
 
 const WEEKDAYS = [
@@ -204,6 +206,101 @@ export default function SettingsModal({ settings, onSave, onClose }) {
             />
             <span>Los festivos consecutivos previos o posteriores al fin de semana siguen con el mismo progenitor</span>
           </label>
+
+          <h4 className="settings-section-title">Manutención y añadidos temporales</h4>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={form.hasSupport !== false}
+              onChange={(e) => setForm({ ...form, hasSupport: e.target.checked })}
+            />
+            <span>Hay pensión de manutención mensual fija</span>
+          </label>
+
+          {form.hasSupport !== false && (
+            <div className="form-group">
+              <label>Cuantía fija mensual (€)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={form.monthlySupport}
+                onChange={(e) => setForm({ ...form, monthlySupport: e.target.value })}
+              />
+            </div>
+          )}
+
+          <div className="addons-box">
+            <div className="addons-header">
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                Añadidos temporales (ej. Comedor, Guardería)
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    temporaryAddons: [
+                      ...(prev.temporaryAddons || []),
+                      { id: Date.now().toString(36), name: '', amount: 0, active: true }
+                    ]
+                  }))
+                }
+              >
+                + Añadir concepto
+              </button>
+            </div>
+            {(form.temporaryAddons || []).map((addon, idx) => (
+              <div key={addon.id} className="addon-row">
+                <input
+                  type="checkbox"
+                  checked={addon.active}
+                  title="Activar/desactivar este añadido"
+                  onChange={(e) => {
+                    const next = [...(form.temporaryAddons || [])];
+                    next[idx] = { ...addon, active: e.target.checked };
+                    setForm({ ...form, temporaryAddons: next });
+                  }}
+                />
+                <input
+                  type="text"
+                  placeholder="Ej. Comedor del cole"
+                  value={addon.name}
+                  onChange={(e) => {
+                    const next = [...(form.temporaryAddons || [])];
+                    next[idx] = { ...addon, name: e.target.value };
+                    setForm({ ...form, temporaryAddons: next });
+                  }}
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="€"
+                  style={{ width: '90px' }}
+                  value={addon.amount}
+                  onChange={(e) => {
+                    const next = [...(form.temporaryAddons || [])];
+                    next[idx] = { ...addon, amount: Number(e.target.value) || 0 };
+                    setForm({ ...form, temporaryAddons: next });
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      temporaryAddons: (prev.temporaryAddons || []).filter((a) => a.id !== addon.id)
+                    }))
+                  }
+                >
+                  &times;
+                </button>
+              </div>
+            ))}
+          </div>
 
           <div className="modal-footer" style={{ marginTop: '16px' }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>

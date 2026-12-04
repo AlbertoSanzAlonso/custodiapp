@@ -7,12 +7,17 @@ function formatCurrency(num) {
   }).format(num);
 }
 
-export default function PaymentsTab({ payments, onAddPayment, onToggleStatus, onDeletePayment }) {
+export default function PaymentsTab({ payments, settings, onAddPayment, onToggleStatus, onDeletePayment }) {
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
+  const fixedSupport = settings?.hasSupport !== false ? Number(settings?.monthlySupport || 0) : 0;
+  const activeAddons = (settings?.temporaryAddons || []).filter((a) => a.active && a.amount > 0);
+  const addonsTotal = activeAddons.reduce((sum, a) => sum + Number(a.amount || 0), 0);
+  const expectedMonthly = fixedSupport + addonsTotal;
+
   const [date, setDate] = useState(todayStr);
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(expectedMonthly > 0 ? String(expectedMonthly) : '');
   const [concept, setConcept] = useState('Manutención mensual');
   const [status, setStatus] = useState('paid');
   const [note, setNote] = useState('');
@@ -107,6 +112,17 @@ export default function PaymentsTab({ payments, onAddPayment, onToggleStatus, on
   return (
     <main>
       <section className="stats-grid">
+        <div className="stat-card">
+          <span className="stat-label">Cuota Mensual Prevista</span>
+          <span className="stat-value">{expectedMonthly > 0 ? formatCurrency(expectedMonthly) : 'Sin fija'}</span>
+          <span className="stat-sub">
+            {activeAddons.length > 0
+              ? `Fijo ${formatCurrency(fixedSupport)} + ${activeAddons.map((a) => a.name || 'Añadido').join(', ')}`
+              : settings?.hasSupport === false
+                ? 'Sin manutención fija'
+                : 'Solo cuantía fija'}
+          </span>
+        </div>
         <div className="stat-card">
           <span className="stat-label">Total Pagado ({activeYear})</span>
           <span className="stat-value">{formatCurrency(stats.yearTotal)}</span>

@@ -912,3 +912,39 @@ body {
   cursor: pointer;
   margin-top: 4px;
 }
+
+.addons-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.addons-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.addon-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.addon-row input[type="text"],
+.addon-row input[type="number"] {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.addon-row input[type="text"] {
+  flex: 1;
+}

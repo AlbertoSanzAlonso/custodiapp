@@ -611,6 +611,7 @@ export default function App() {
       {activeTab === 'payments' && (
         <PaymentsTab
           payments={data.payments}
+          settings={settings}
           onAddPayment={handleAddPayment}
           onToggleStatus={handleTogglePaymentStatus}
           onDeletePayment={handleDeletePayment}
