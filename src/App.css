@@ -991,3 +991,22 @@ body {
   color: #fff;
   border-color: var(--primary);
 }
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-logo {
+  height: 44px;
+  width: auto;
+  display: block;
+}
+
+.auth-logo {
+  height: 68px;
+  width: auto;
+  display: block;
+  margin: 0 auto 10px;
+}

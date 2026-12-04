@@ -507,7 +507,9 @@ export default function App() {
     <div className="app-container">
       <header className="app-header">
         <div className="header-title">
-          <h1>CustodiApp</h1>
+          <div className="brand-row">
+            <img src="/logo.png" alt="CustodiApp" className="app-logo" />
+          </div>
           <p className="subtitle">Calendario de custodia y control de manutención</p>
         </div>
         <div className="header-actions">

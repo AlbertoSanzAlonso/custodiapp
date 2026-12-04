@@ -51,8 +51,8 @@ export default function AuthScreen({ inviteToken }) {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h1>CustodiApp</h1>
-        <p className="subtitle">
+        <img src="/logo.png" alt="CustodiApp" className="auth-logo" />
+        <p className="subtitle" style={{ textAlign: 'center' }}>
           {inviteToken
             ? 'Has recibido una invitación familiar. Regístrate o inicia sesión para unirte.'
             : 'Calendario de custodia compartido y control de manutención'}
