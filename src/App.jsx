@@ -449,21 +449,35 @@ export default function App() {
   };
 
   const handleAddPayment = (payment) => {
+    const newPayment = {
+      ...payment,
+      createdBy: currentUser,
+      confirmedByReceiver: false
+    };
     setData((prev) => ({
       ...prev,
-      payments: [...prev.payments, payment]
+      payments: [...prev.payments, newPayment]
     }));
     if (isSupabaseConfigured && supabase && membership?.family_id) {
       supabase.from('payments').insert({
-        id: payment.id,
+        id: newPayment.id,
         family_id: membership.family_id,
-        date: payment.date,
-        amount: payment.amount,
-        concept: payment.concept,
-        status: payment.status,
-        note: payment.note || ''
+        date: newPayment.date,
+        amount: newPayment.amount,
+        concept: newPayment.concept,
+        status: newPayment.status,
+        note: newPayment.note || ''
       });
     }
+  };
+
+  const handleConfirmPayment = (id) => {
+    setData((prev) => ({
+      ...prev,
+      payments: prev.payments.map((p) =>
+        p.id === id ? { ...p, confirmedByReceiver: true } : p
+      )
+    }));
   };
 
   const handleTogglePaymentStatus = (id) => {
@@ -757,8 +771,10 @@ export default function App() {
         <PaymentsTab
           payments={data.payments}
           settings={settings}
+          currentUser={currentUser}
           onAddPayment={handleAddPayment}
           onToggleStatus={handleTogglePaymentStatus}
+          onConfirmPayment={handleConfirmPayment}
           onDeletePayment={handleDeletePayment}
         />
       )}

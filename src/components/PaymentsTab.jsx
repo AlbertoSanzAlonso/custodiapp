@@ -7,7 +7,7 @@ function formatCurrency(num) {
   }).format(num);
 }
 
-export default function PaymentsTab({ payments, settings, onAddPayment, onToggleStatus, onDeletePayment }) {
+export default function PaymentsTab({ payments, settings, currentUser = 'me', onAddPayment, onToggleStatus, onConfirmPayment, onDeletePayment }) {
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
@@ -278,6 +278,7 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
                 <th>Nota</th>
                 <th>Importe</th>
                 <th>Estado</th>
+                <th>Confirmación</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -286,6 +287,7 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
                 const childName = p.childId && p.childId !== 'all'
                   ? (childrenList.find((c) => c.id === p.childId)?.name || 'Hijo/a')
                   : 'General';
+                const canConfirm = !p.confirmedByReceiver && (!p.createdBy || p.createdBy !== currentUser);
                 return (
                 <tr key={p.id}>
                   <td>{p.date.split('-').reverse().join('/')}</td>
@@ -301,6 +303,22 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
                     >
                       {p.status === 'paid' ? 'Pagado' : 'Pendiente'}
                     </span>
+                  </td>
+                  <td>
+                    {p.confirmedByReceiver ? (
+                      <span className="status-pill status-paid">Confirmado ✅</span>
+                    ) : canConfirm && onConfirmPayment ? (
+                      <button className="btn btn-primary btn-sm" onClick={() => onConfirmPayment(p.id)}>
+                        Confirmar visto
+                      </button>
+                    ) : (
+                      <a
+                        className="btn btn-secondary btn-sm"
+                        href={`mailto:?subject=${encodeURIComponent(`CustodiApp: Pago de ${p.concept}`)}&body=${encodeURIComponent(`Hola,\n\nHe registrado un pago de ${formatCurrency(p.amount)} (${p.concept}) con fecha ${p.date.split('-').reverse().join('/')}.\nEntra en CustodiApp para confirmar que lo has visto:\n${window.location.origin}`)}`}
+                      >
+                        Pendiente ⏳ · Avisar
+                      </a>
+                    )}
                   </td>
                   <td>
                     <button className="btn btn-danger btn-sm" onClick={() => onDeletePayment(p.id)}>
