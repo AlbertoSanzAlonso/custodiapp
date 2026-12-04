@@ -593,6 +593,13 @@ export default function App() {
 
   return (
     <div className="app-container">
+      {settings.backgroundImage && (
+        <div
+          className="watermark-bg"
+          style={{ backgroundImage: `url(${settings.backgroundImage})` }}
+          aria-hidden="true"
+        />
+      )}
       <header className="app-header">
         <div className="header-top-mobile">
           <button

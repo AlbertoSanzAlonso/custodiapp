@@ -182,6 +182,36 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
                 ))}
               </div>
 
+              <h4 className="settings-section-title">Fondo de pantalla (marca de agua)</h4>
+              <div className="addons-row" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <label className="btn btn-secondary btn-sm">
+                  Elegir imagen de fondo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = (ev) => {
+                        setForm((prev) => ({ ...prev, backgroundImage: ev.target.result }));
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+                {form.backgroundImage && (
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => setForm((prev) => ({ ...prev, backgroundImage: '' }))}
+                  >
+                    Quitar fondo
+                  </button>
+                )}
+              </div>
+
               <h4 className="settings-section-title">Reparto semanal y horarios (Lunes a Viernes)</h4>
               <div className="settings-weekdays">
                 {WEEKDAYS.map((wd) => (
