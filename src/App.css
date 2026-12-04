@@ -1063,6 +1063,7 @@ body {
   height: 64px;
   width: auto;
   display: block;
+  margin-bottom: 4px;
 }
 
 .auth-logo {
