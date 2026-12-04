@@ -639,73 +639,79 @@ export default function App() {
           <img src="/logo.png" alt="CustodiApp" className="app-logo mobile-only-logo" />
         </div>
 
-        <div className="header-title desktop-only-logo" style={{ flexShrink: 0 }}>
-          <img src="/logo.png" alt="CustodiApp" className="app-logo" />
-        </div>
-        <nav className="tabs" style={{ margin: 0, borderBottom: 'none', flex: '1 1 auto', justifyContent: 'center', gap: '6px' }}>
-          <button
-            className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
-            onClick={() => setActiveTab('calendar')}
-          >
-            Calendario de Días
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'events' ? 'active' : ''}`}
-            onClick={() => setActiveTab('events')}
-          >
-            Eventos
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
-            onClick={() => setActiveTab('payments')}
-          >
-            Pagos de Manutención
-          </button>
-          <button
-            type="button"
-            className="tab-btn bell-btn"
-            onClick={() => setShowRequestsModal(true)}
-            title="Ver solicitudes y avisos pendientes"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-            <span>Solicitudes</span>
-            {(() => {
-              const todayIso = new Date().toISOString().slice(0, 10);
-              const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver).length;
-              const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
-              const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
-              return total > 0 ? <span className="badge-count">{total}</span> : null;
-            })()}
-          </button>
-        </nav>
-        <div className={`header-actions ${menuOpen ? 'open' : ''}`} style={{ flexShrink: 0, alignItems: 'center' }}>
-          {isSupabaseConfigured && session ? (
-            <>
-              {membership && (
-                <span className="user-label" style={{ whiteSpace: 'nowrap' }}>
-                  <strong>{membership.display_name}</strong>
-                </span>
-              )}
-              {membership && canInvite && (
-                <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
-                  Invitar
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: '1 1 auto', alignItems: 'flex-start' }}>
+          <div className={`header-actions ${menuOpen ? 'open' : ''}`} style={{ alignItems: 'center', justifyContent: 'flex-start' }}>
+            {isSupabaseConfigured && session ? (
+              <>
+                {membership && canInvite && (
+                  <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
+                    Invitar
+                  </button>
+                )}
+                <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
+                  Salir
                 </button>
-              )}
-              <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
-                Salir
-              </button>
-            </>
+              </>
+            ) : null}
+            <button className="btn btn-secondary btn-sm" onClick={() => { setShowSettingsModal(true); setMenuOpen(false); }} title="Configurar días, nombres, vacaciones y manutención">
+              ⚙️ Condiciones
+            </button>
+          </div>
+
+          <nav className="tabs" style={{ margin: 0, borderBottom: 'none', justifyContent: 'flex-start', gap: '6px' }}>
+            <button
+              className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
+              onClick={() => setActiveTab('calendar')}
+            >
+              Calendario de Días
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'events' ? 'active' : ''}`}
+              onClick={() => setActiveTab('events')}
+            >
+              Eventos
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
+              onClick={() => setActiveTab('payments')}
+            >
+              Pagos de Manutención
+            </button>
+            <button
+              type="button"
+              className="tab-btn bell-btn"
+              onClick={() => setShowRequestsModal(true)}
+              title="Ver solicitudes y avisos pendientes"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span>Solicitudes</span>
+              {(() => {
+                const todayIso = new Date().toISOString().slice(0, 10);
+                const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver).length;
+                const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
+                const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
+                return total > 0 ? <span className="badge-count">{total}</span> : null;
+              })()}
+            </button>
+          </nav>
+        </div>
+
+        <div className="header-title desktop-only-logo" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+          <img src="/logo.png" alt="CustodiApp" className="app-logo" />
+          {isSupabaseConfigured && session ? (
+            membership && (
+              <span className="user-label" style={{ fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                <strong>{membership.display_name}</strong>
+              </span>
+            )
           ) : (
-            <span className="user-label" title="Añade VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en Vercel para activar Login/Logout">
+            <span className="user-label" style={{ fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
               Modo local
             </span>
           )}
-          <button className="btn btn-secondary btn-sm" onClick={() => { setShowSettingsModal(true); setMenuOpen(false); }} title="Configurar días, nombres, vacaciones y manutención">
-            ⚙️ Condiciones
-          </button>
         </div>
       </header>
 
