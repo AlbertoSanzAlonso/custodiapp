@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import CalendarTab, { getAlternatingWeekendCustody } from './components/CalendarTab.jsx';
 import PaymentsTab from './components/PaymentsTab.jsx';
+import EventsTab from './components/EventsTab.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
 import InviteModal from './components/InviteModal.jsx';
 import SettingsModal, { DEFAULT_SETTINGS } from './components/SettingsModal.jsx';
@@ -36,13 +37,14 @@ function loadInitialState() {
         days: { ...defaultWeekends, ...(parsed.days || {}) },
         payments: Array.isArray(parsed.payments) ? parsed.payments : [],
         changeRequests: Array.isArray(parsed.changeRequests) ? parsed.changeRequests : [],
-        changeHistory: Array.isArray(parsed.changeHistory) ? parsed.changeHistory : []
+        changeHistory: Array.isArray(parsed.changeHistory) ? parsed.changeHistory : [],
+        events: Array.isArray(parsed.events) ? parsed.events : []
       };
     }
   } catch (e) {
     console.error('Error cargando datos:', e);
   }
-  return { days: defaultWeekends, payments: [], changeRequests: [], changeHistory: [] };
+  return { days: defaultWeekends, payments: [], changeRequests: [], changeHistory: [], events: [] };
 }
 
 export default function App() {
@@ -557,6 +559,12 @@ export default function App() {
           Calendario de Días
         </button>
         <button
+          className={`tab-btn ${activeTab === 'events' ? 'active' : ''}`}
+          onClick={() => setActiveTab('events')}
+        >
+          Eventos
+        </button>
+        <button
           className={`tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
           onClick={() => setActiveTab('payments')}
         >
@@ -564,7 +572,7 @@ export default function App() {
         </button>
       </nav>
 
-      {activeTab === 'calendar' ? (
+      {activeTab === 'calendar' && (
         <CalendarTab
           days={data.days}
           onUpdateDay={handleUpdateDay}
@@ -577,7 +585,30 @@ export default function App() {
           onMarkReturned={handleMarkReturned}
           settings={settings}
         />
-      ) : (
+      )}
+
+      {activeTab === 'events' && (
+        <EventsTab
+          events={data.events || []}
+          parent1Name={settings.parent1Name}
+          parent2Name={settings.parent2Name}
+          onAddEvent={(ev) => setData((prev) => ({ ...prev, events: [...(prev.events || []), ev] }))}
+          onTogglePaid={(id) =>
+            setData((prev) => ({
+              ...prev,
+              events: (prev.events || []).map((ev) => (ev.id === id ? { ...ev, paid: !ev.paid } : ev))
+            }))
+          }
+          onDeleteEvent={(id) =>
+            setData((prev) => ({
+              ...prev,
+              events: (prev.events || []).filter((ev) => ev.id !== id)
+            }))
+          }
+        />
+      )}
+
+      {activeTab === 'payments' && (
         <PaymentsTab
           payments={data.payments}
           onAddPayment={handleAddPayment}
