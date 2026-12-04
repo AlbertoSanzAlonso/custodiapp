@@ -65,6 +65,17 @@ export default function App() {
   const [showRequestsModal, setShowRequestsModal] = useState(false);
   const [quickModal, setQuickModal] = useState(null); // { type: 'event' | 'payment', dateKey }
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dismissedNotices, setDismissedNotices] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('noapp_dismissed_notices') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('noapp_dismissed_notices', JSON.stringify(dismissedNotices));
+  }, [dismissedNotices]);
   const settingsKey = membership?.family_id ? `noapp_settings_${membership.family_id}` : 'noapp_settings_v1';
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
@@ -674,18 +685,20 @@ export default function App() {
           type="button"
           className="tab-btn bell-btn"
           onClick={() => setShowRequestsModal(true)}
-          title="Ver solicitudes pendientes"
+          title="Ver solicitudes y avisos pendientes"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
           <span>Solicitudes</span>
-          {((pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0)) > 0 && (
-            <span className="badge-count">
-              {(pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0)}
-            </span>
-          )}
+          {(() => {
+            const todayIso = new Date().toISOString().slice(0, 10);
+            const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver).length;
+            const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
+            const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
+            return total > 0 ? <span className="badge-count">{total}</span> : null;
+          })()}
         </button>
       </nav>
 
@@ -849,7 +862,7 @@ export default function App() {
               const pendingPayments = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver);
               const todayIso = new Date().toISOString().slice(0, 10);
               const upcomingEvents = (data.events || [])
-                .filter((ev) => ev.date >= todayIso)
+                .filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id))
                 .sort((a, b) => a.date.localeCompare(b.date))
                 .slice(0, 5);
 
@@ -881,7 +894,7 @@ export default function App() {
 
                   {upcomingEvents.length > 0 && (
                     <div style={{ marginTop: '14px' }}>
-                      <h4 className="settings-section-title">Próximos cumpleaños y eventos ({upcomingEvents.length})</h4>
+                      <h4 className="settings-section-title">Avisos de cumpleaños y eventos ({upcomingEvents.length})</h4>
                       <div className="change-requests-list" style={{ marginTop: '8px' }}>
                         {upcomingEvents.map((ev) => (
                           <div key={ev.id} className="change-request-item" style={{ background: '#f8fafc', borderColor: 'var(--border)' }}>
@@ -892,12 +905,20 @@ export default function App() {
                                 {ev.amount > 0 ? ` · ${Number(ev.amount).toFixed(2)} € (${ev.paid ? 'Pagado' : 'Pendiente'})` : ''}
                               </span>
                             </div>
-                            <button
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => { setShowRequestsModal(false); setActiveTab('events'); }}
-                            >
-                              Ver Eventos
-                            </button>
+                            <div className="change-request-actions">
+                              <button
+                                className="btn btn-primary btn-sm"
+                                onClick={() => setDismissedNotices((prev) => [...prev, ev.id])}
+                              >
+                                ✓ Marcar leído
+                              </button>
+                              <button
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => { setShowRequestsModal(false); setActiveTab('events'); }}
+                              >
+                                Ver
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
