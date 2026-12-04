@@ -170,7 +170,10 @@ export default function ChangeProposalModal({
           <button className="btn-close" aria-label="Cerrar" onClick={onClose}>&times;</button>
         </div>
         <p className="modal-date">
-          {formattedDate} → pasa a <strong>{targetCustody === 'me' ? parent1Name : parent2Name}</strong>
+          {selectedDates.length > 1
+            ? `${selectedDates.length} días (${selectedDates.map((k) => k.split('-').reverse().join('/')).join(', ')})`
+            : formattedDate}{' '}
+          → pasa a <strong>{targetCustody === 'me' ? parent1Name : parent2Name}</strong>
         </p>
 
         <form onSubmit={handleSubmit} className="auth-form" style={{ marginTop: 0 }}>
