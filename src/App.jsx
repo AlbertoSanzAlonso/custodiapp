@@ -798,10 +798,35 @@ export default function App() {
               <button className="btn-close" aria-label="Cerrar" onClick={() => setShowRequestsModal(false)}>&times;</button>
             </div>
 
-            {!pendingSettings && (data.changeRequests || []).length === 0 ? (
-              <p className="empty-state">No tienes solicitudes pendientes.</p>
-            ) : (
+            {(() => {
+              const pendingPayments = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver);
+              if (!pendingSettings && (data.changeRequests || []).length === 0 && pendingPayments.length === 0) {
+                return <p className="empty-state">No tienes solicitudes pendientes.</p>;
+              }
+              return null;
+            })()}
+            {(pendingSettings || (data.changeRequests || []).length > 0 || (data.payments || []).some((p) => p.status === 'pending' || !p.confirmedByReceiver)) && (
               <div className="change-requests-list">
+                {(data.payments || [])
+                  .filter((p) => p.status === 'pending' || !p.confirmedByReceiver)
+                  .map((p) => (
+                    <div key={`pay-${p.id}`} className="change-request-item">
+                      <div className="change-request-info">
+                        <strong>💶 Pago: {p.concept} ({Number(p.amount).toFixed(2)} €)</strong>
+                        <span className="change-request-meta">
+                          Fecha: {p.date?.split('-').reverse().join('/')} · {p.status === 'pending' ? 'Pendiente de pago' : 'Pendiente de confirmar'}
+                        </span>
+                      </div>
+                      <div className="change-request-actions">
+                        <button className="btn btn-primary btn-sm" onClick={() => handleConfirmPayment(p.id)}>
+                          Confirmar
+                        </button>
+                        <button className="btn btn-danger btn-sm" onClick={() => handleDeletePayment(p.id)}>
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 {pendingSettings && (
                   <div className="change-request-item">
                     <div className="change-request-info">
