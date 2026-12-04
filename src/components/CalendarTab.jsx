@@ -410,6 +410,8 @@ export default function CalendarTab({
         dateKey={editingNoteDate}
         initialNote={editingNoteDate ? days[editingNoteDate]?.note : ''}
         dayEvents={editingNoteDate ? events.filter((ev) => ev.date === editingNoteDate) : []}
+        onAddEventForDay={onGoToTab ? () => { setEditingNoteDate(null); onGoToTab('events'); } : null}
+        onAddPaymentForDay={onGoToTab ? () => { setEditingNoteDate(null); onGoToTab('payments'); } : null}
         onSave={(key, text) => {
           onUpdateDay(key, days[key]?.custody || null, text || null);
           setEditingNoteDate(null);

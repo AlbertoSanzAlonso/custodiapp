@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react';
 
-export default function NoteModal({ dateKey, initialNote, dayEvents = [], onSave, onDelete, onClose }) {
+export default function NoteModal({
+  dateKey,
+  initialNote,
+  dayEvents = [],
+  onSave,
+  onDelete,
+  onAddEventForDay,
+  onAddPaymentForDay,
+  onClose
+}) {
   const [text, setText] = useState(initialNote || '');
 
   useEffect(() => {
@@ -25,6 +34,21 @@ export default function NoteModal({ dateKey, initialNote, dayEvents = [], onSave
           <button className="btn-close" aria-label="Cerrar" onClick={onClose}>&times;</button>
         </div>
         <p className="modal-date">{formattedDate}</p>
+
+        {(onAddEventForDay || onAddPaymentForDay) && (
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
+            {onAddEventForDay && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAddEventForDay(dateKey)}>
+                + Evento / Actividad
+              </button>
+            )}
+            {onAddPaymentForDay && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAddPaymentForDay(dateKey)}>
+                + Pago
+              </button>
+            )}
+          </div>
+        )}
 
         {dayEvents.length > 0 && (
           <div className="addons-box" style={{ marginBottom: '12px' }}>
