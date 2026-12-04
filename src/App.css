@@ -870,8 +870,9 @@ body {
 }
 
 .modal-lg {
-  max-width: 620px;
-  max-height: 90vh;
+  max-width: 780px;
+  width: 95vw;
+  max-height: 92vh;
   overflow-y: auto;
 }
 

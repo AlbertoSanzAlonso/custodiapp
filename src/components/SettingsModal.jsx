@@ -40,6 +40,7 @@ const WEEKDAYS = [
 
 export default function SettingsModal({ settings, onSave, onClose }) {
   const [form, setForm] = useState(settings);
+  const [activeSection, setActiveSection] = useState('weekly'); // 'weekly' | 'weekends' | 'support'
 
   const handleWeekdayChange = (dayKey, val) => {
     setForm((prev) => ({
@@ -67,59 +68,88 @@ export default function SettingsModal({ settings, onSave, onClose }) {
           <button className="btn-close" aria-label="Cerrar" onClick={onClose}>&times;</button>
         </div>
 
+        <div className="tabs" style={{ marginBottom: '12px', paddingBottom: '8px' }}>
+          <button
+            type="button"
+            className={`tab-btn ${activeSection === 'weekly' ? 'active' : ''}`}
+            onClick={() => setActiveSection('weekly')}
+          >
+            Progenitores y Semana
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${activeSection === 'weekends' ? 'active' : ''}`}
+            onClick={() => setActiveSection('weekends')}
+          >
+            Findes y Vacaciones
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${activeSection === 'support' ? 'active' : ''}`}
+            onClick={() => setActiveSection('support')}
+          >
+            Manutención
+          </button>
+        </div>
+
         <form onSubmit={handleSubmit} className="settings-form">
-          <div className="settings-grid">
-            <div className="form-group">
-              <label>Nombre Progenitor 1</label>
-              <input
-                type="text"
-                value={form.parent1Name}
-                onChange={(e) => setForm({ ...form, parent1Name: e.target.value })}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label>Nombre Progenitor 2</label>
-              <input
-                type="text"
-                value={form.parent2Name}
-                onChange={(e) => setForm({ ...form, parent2Name: e.target.value })}
-                required
-              />
-            </div>
-          </div>
-
-          <h4 className="settings-section-title">Reparto semanal y horarios (Lunes a Viernes)</h4>
-          <div className="settings-weekdays">
-            {WEEKDAYS.map((wd) => (
-              <div key={wd.key} className="form-group">
-                <label>{wd.label}</label>
-                <select
-                  value={form.weekdaySchedule[wd.key]}
-                  onChange={(e) => handleWeekdayChange(wd.key, e.target.value)}
-                >
-                  <option value="me">{form.parent1Name || 'Progenitor 1'}</option>
-                  <option value="mom">{form.parent2Name || 'Progenitor 2'}</option>
-                  <option value="shared">Compartido</option>
-                  <option value="weekend">Según fin de semana</option>
-                </select>
-                <input
-                  type="text"
-                  placeholder="Horario (ej. 17:00 - 20:00)"
-                  value={form.weekdayHours?.[wd.key] || ''}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: e.target.value }
-                    }))
-                  }
-                />
+          {activeSection === 'weekly' && (
+            <>
+              <div className="settings-grid">
+                <div className="form-group">
+                  <label>Nombre Progenitor 1</label>
+                  <input
+                    type="text"
+                    value={form.parent1Name}
+                    onChange={(e) => setForm({ ...form, parent1Name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Nombre Progenitor 2</label>
+                  <input
+                    type="text"
+                    value={form.parent2Name}
+                    onChange={(e) => setForm({ ...form, parent2Name: e.target.value })}
+                    required
+                  />
+                </div>
               </div>
-            ))}
-          </div>
 
-          <h4 className="settings-section-title">Fines de semana, festivos y vacaciones</h4>
-          <div className="settings-grid">
+              <h4 className="settings-section-title">Reparto semanal y horarios (Lunes a Viernes)</h4>
+              <div className="settings-weekdays">
+                {WEEKDAYS.map((wd) => (
+                  <div key={wd.key} className="form-group">
+                    <label>{wd.label}</label>
+                    <select
+                      value={form.weekdaySchedule[wd.key]}
+                      onChange={(e) => handleWeekdayChange(wd.key, e.target.value)}
+                    >
+                      <option value="me">{form.parent1Name || 'Progenitor 1'}</option>
+                      <option value="mom">{form.parent2Name || 'Progenitor 2'}</option>
+                      <option value="shared">Compartido</option>
+                      <option value="weekend">Según fin de semana</option>
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Horario (ej. 17:00 - 20:00)"
+                      value={form.weekdayHours?.[wd.key] || ''}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: e.target.value }
+                        }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {activeSection === 'weekends' && (
+            <>
+              <div className="settings-grid">
             <div className="form-group">
               <label>Sábado de referencia (alternos)</label>
               <input
@@ -198,17 +228,20 @@ export default function SettingsModal({ settings, onSave, onClose }) {
             </div>
           </div>
 
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={form.holidayFollowsWeekend}
-              onChange={(e) => setForm({ ...form, holidayFollowsWeekend: e.target.checked })}
-            />
-            <span>Los festivos consecutivos previos o posteriores al fin de semana siguen con el mismo progenitor</span>
-          </label>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={form.holidayFollowsWeekend}
+                  onChange={(e) => setForm({ ...form, holidayFollowsWeekend: e.target.checked })}
+                />
+                <span>Los festivos consecutivos previos o posteriores al fin de semana siguen con el mismo progenitor</span>
+              </label>
+            </>
+          )}
 
-          <h4 className="settings-section-title">Manutención y añadidos temporales</h4>
-          <label className="checkbox-row">
+          {activeSection === 'support' && (
+            <>
+              <label className="checkbox-row">
             <input
               type="checkbox"
               checked={form.hasSupport !== false}
@@ -336,6 +369,8 @@ export default function SettingsModal({ settings, onSave, onClose }) {
               );
             })}
           </div>
+            </>
+          )}
 
           <div className="modal-footer" style={{ marginTop: '16px' }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>
