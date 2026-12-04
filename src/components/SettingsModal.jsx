@@ -3,6 +3,7 @@ import { useState } from 'react';
 export const DEFAULT_SETTINGS = {
   parent1Name: 'Progenitor 1',
   parent2Name: 'Progenitor 2',
+  custodyType: 'shared', // 'shared' | 'me' | 'mom'
   children: [{ id: 'child-1', name: 'Hijo/a 1' }],
   weekdaySchedule: {
     1: 'mom',     // Lunes
@@ -115,6 +116,18 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
                     required
                   />
                 </div>
+              </div>
+
+              <div className="form-group">
+                <label>Tipo de custodia</label>
+                <select
+                  value={form.custodyType || 'shared'}
+                  onChange={(e) => setForm({ ...form, custodyType: e.target.value })}
+                >
+                  <option value="shared">Custodia compartida</option>
+                  <option value="me">Custodia de {form.parent1Name || 'Progenitor 1'}</option>
+                  <option value="mom">Custodia de {form.parent2Name || 'Progenitor 2'}</option>
+                </select>
               </div>
 
               <h4 className="settings-section-title">Hijos / Hijas</h4>
@@ -292,9 +305,11 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
             <option value="17:00" />
           </datalist>
           <datalist id="dropoff-options">
-            <option value="Entrada al cole" />
-            <option value="Lunes entrada al cole" />
             <option value="Domingo 20:00" />
+            <option value="Domingo 18:00" />
+            <option value="Sábado 20:00" />
+            <option value="Lunes entrada al cole" />
+            <option value="Entrada al cole" />
             <option value="20:00" />
           </datalist>
 
