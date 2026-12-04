@@ -191,6 +191,14 @@ export default function App() {
       if (member) {
         setMembership(member);
         setCurrentUser(member.role);
+        if (inviteToken) {
+          const isAlbertoAnabel =
+            settings.parent1Name?.toLowerCase() === 'alberto' &&
+            settings.parent2Name?.toLowerCase() === 'anabel';
+          if (!isAlbertoAnabel) {
+            setShowSettingsModal(true);
+          }
+        }
       }
     }
 
