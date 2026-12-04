@@ -371,6 +371,7 @@ export default function CalendarTab({
             const isSchoolDay = dow >= 1 && dow <= 5 && !isHoliday && !vacation;
             const dayEvents = events.filter((ev) => ev.date === dateKey);
             const dayPayments = payments.filter((p) => p.date === dateKey);
+            const dayRequests = changeRequests.filter((r) => r.dateKey === dateKey || r.exchangeDate === dateKey);
             const hasPaid = dayPayments.some((p) => p.status === 'paid');
             const hasPending = dayPayments.some((p) => p.status === 'pending');
 
@@ -400,8 +401,14 @@ export default function CalendarTab({
                     {isHoliday && <span className="holiday-tag">Festivo</span>}
                     {vacation && !isHoliday && <span className="vacation-tag">Vacaciones</span>}
                   </div>
-                  {(dayEvents.length > 0 || hasPaid || hasPending || note) && (
+                  {(dayEvents.length > 0 || hasPaid || hasPending || note || dayRequests.length > 0) && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '3px', flexWrap: 'wrap' }}>
+                      {dayRequests.length > 0 && (
+                        <span
+                          title={`Solicitud pendiente (${dayRequests.length})`}
+                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ef4444', display: 'inline-block' }}
+                        />
+                      )}
                       {dayEvents.length > 0 && (
                         <span
                           title={dayEvents.map((ev) => ev.title).join(', ')}
@@ -436,6 +443,10 @@ export default function CalendarTab({
           })}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px', marginTop: '12px', padding: '6px 12px', fontSize: '0.78rem', opacity: 0.85, alignItems: 'center' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ef4444', display: 'inline-block' }} />
+            Solicitud pendiente
+          </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#6366f1', display: 'inline-block' }} />
             Evento / Actividad
