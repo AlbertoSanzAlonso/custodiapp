@@ -66,29 +66,44 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
 
   const activeYear = yearFilter === 'all' ? String(today.getFullYear()) : yearFilter;
 
+  const currentMonthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const currentMonthNum = today.getMonth() + 1;
+  const currentMonthAddons = (settings?.temporaryAddons || []).filter((a) => {
+    if (!a.active || !(a.amount > 0)) return false;
+    return !a.months || a.months.length === 0 || a.months.includes(currentMonthNum);
+  });
+  const expectedCurrentMonth = fixedSupport + currentMonthAddons.reduce((s, a) => s + Number(a.amount || 0), 0);
+
   const stats = useMemo(() => {
-    let yearTotal = 0, yearCount = 0, pendingTotal = 0, pendingCount = 0;
+    let yearTotal = 0, yearCount = 0, pendingTotal = 0, pendingCount = 0, currentMonthPaid = 0;
     payments.forEach((p) => {
       if (p.date.startsWith(activeYear) && p.status === 'paid') {
         yearTotal += p.amount;
         yearCount++;
       }
-      if (p.status === 'pending') {
-        pendingTotal += p.amount;
-        pendingCount++;
+      if (p.date.startsWith(currentMonthKey)) {
+        if (p.status === 'paid') {
+          currentMonthPaid += p.amount;
+        } else if (p.status === 'pending') {
+          pendingTotal += p.amount;
+          pendingCount++;
+        }
       }
     });
+    const stipulatedRemaining = Math.max(0, expectedCurrentMonth - currentMonthPaid - pendingTotal);
+    const monthPendingTotal = pendingTotal + stipulatedRemaining;
     const paidSorted = payments
       .filter((p) => p.status === 'paid')
       .sort((a, b) => b.date.localeCompare(a.date));
     return {
       yearTotal,
       yearCount,
-      pendingTotal,
+      pendingTotal: monthPendingTotal,
       pendingCount,
+      stipulatedRemaining,
       lastPaid: paidSorted[0] || null
     };
-  }, [payments, activeYear]);
+  }, [payments, activeYear, currentMonthKey, expectedCurrentMonth]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -185,10 +200,14 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
           </span>
         </div>
         <div className="stat-card">
-          <span className="stat-label">Pendiente</span>
+          <span className="stat-label">Pendiente este mes</span>
           <span className="stat-value text-warning">{formatCurrency(stats.pendingTotal)}</span>
           <span className="stat-sub">
-            {stats.pendingCount} pendiente{stats.pendingCount === 1 ? '' : 's'}
+            {stats.pendingTotal <= 0
+              ? '¡Al día este mes!'
+              : stats.stipulatedRemaining > 0
+                ? `Falta ${formatCurrency(stats.stipulatedRemaining)} de cuota`
+                : `${stats.pendingCount} pendiente${stats.pendingCount === 1 ? '' : 's'} este mes`}
           </span>
         </div>
         <div className="stat-card">
