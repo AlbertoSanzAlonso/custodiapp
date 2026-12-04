@@ -46,7 +46,7 @@ export default function AuthScreen({ inviteToken }) {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h1>NOAPP</h1>
+        <h1>CustodiApp</h1>
         <p className="subtitle">
           {inviteToken
             ? 'Has recibido una invitación familiar. Regístrate o inicia sesión para unirte.'

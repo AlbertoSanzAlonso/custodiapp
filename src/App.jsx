@@ -457,7 +457,7 @@ export default function App() {
     <div className="app-container">
       <header className="app-header">
         <div className="header-title">
-          <h1>NOAPP</h1>
+          <h1>CustodiApp</h1>
           <p className="subtitle">Calendario de custodia y control de manutención</p>
         </div>
         <div className="header-actions">

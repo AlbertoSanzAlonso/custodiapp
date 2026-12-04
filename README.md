@@ -1,4 +1,4 @@
-# NOAPP · Custodia y Manutención
+# CustodiApp · Custodia y Manutención
 
 Aplicación web construida con **React + Vite** para llevar el registro compartido de los días de custodia, vacaciones, festivos, días de colegio y pagos de manutención.
 
