@@ -665,50 +665,49 @@ export default function App() {
             ⚙️ Condiciones
           </button>
         </div>
+        <nav className="tabs" style={{ margin: 0, borderBottom: 'none', flex: '1 1 auto', justifyContent: 'center' }}>
+          <button
+            className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
+            onClick={() => setActiveTab('calendar')}
+          >
+            Calendario de Días
+          </button>
+          <button
+            className={`tab-btn ${activeTab === 'events' ? 'active' : ''}`}
+            onClick={() => setActiveTab('events')}
+          >
+            Eventos
+          </button>
+          <button
+            className={`tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
+            onClick={() => setActiveTab('payments')}
+          >
+            Pagos de Manutención
+          </button>
+          <button
+            type="button"
+            className="tab-btn bell-btn"
+            onClick={() => setShowRequestsModal(true)}
+            title="Ver solicitudes y avisos pendientes"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span>Solicitudes</span>
+            {(() => {
+              const todayIso = new Date().toISOString().slice(0, 10);
+              const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver).length;
+              const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
+              const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
+              return total > 0 ? <span className="badge-count">{total}</span> : null;
+            })()}
+          </button>
+        </nav>
         <div className="header-title desktop-only-logo">
           <img src="/logo.png" alt="CustodiApp" className="app-logo" />
         </div>
       </header>
-
-      <nav className="tabs">
-        <button
-          className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
-          onClick={() => setActiveTab('calendar')}
-        >
-          Calendario de Días
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'events' ? 'active' : ''}`}
-          onClick={() => setActiveTab('events')}
-        >
-          Eventos
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'payments' ? 'active' : ''}`}
-          onClick={() => setActiveTab('payments')}
-        >
-          Pagos de Manutención
-        </button>
-        <button
-          type="button"
-          className="tab-btn bell-btn"
-          onClick={() => setShowRequestsModal(true)}
-          title="Ver solicitudes y avisos pendientes"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
-          <span>Solicitudes</span>
-          {(() => {
-            const todayIso = new Date().toISOString().slice(0, 10);
-            const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver).length;
-            const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
-            const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
-            return total > 0 ? <span className="badge-count">{total}</span> : null;
-          })()}
-        </button>
-      </nav>
 
       {activeTab === 'calendar' && (
         <CalendarTab
