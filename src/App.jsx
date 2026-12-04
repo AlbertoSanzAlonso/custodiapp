@@ -60,18 +60,21 @@ export default function App() {
   const [selectedRole, setSelectedRole] = useState('me');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [settings, setSettings] = useState(() => {
-    try {
-      const saved = localStorage.getItem('noapp_settings_v1');
-      return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
-  });
+  const settingsKey = membership?.family_id ? `noapp_settings_${membership.family_id}` : 'noapp_settings_v1';
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   useEffect(() => {
-    localStorage.setItem('noapp_settings_v1', JSON.stringify(settings));
-  }, [settings]);
+    try {
+      const saved = localStorage.getItem(settingsKey);
+      setSettings(saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS);
+    } catch {
+      setSettings(DEFAULT_SETTINGS);
+    }
+  }, [settingsKey]);
+
+  useEffect(() => {
+    localStorage.setItem(settingsKey, JSON.stringify(settings));
+  }, [settings, settingsKey]);
 
   const inviteToken = new URLSearchParams(window.location.search).get('invite');
 
