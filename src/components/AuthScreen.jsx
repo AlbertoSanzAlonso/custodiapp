@@ -2,11 +2,20 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 
 export default function AuthScreen({ inviteToken }) {
+  const savedCreds = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('noapp_remember_credentials') || 'null');
+    } catch {
+      return null;
+    }
+  })();
+
   const [isRegister, setIsRegister] = useState(Boolean(inviteToken));
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(savedCreds?.email || '');
+  const [password, setPassword] = useState(savedCreds?.password || '');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [rememberMe, setRememberMe] = useState(Boolean(savedCreds));
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -40,6 +49,11 @@ export default function AuthScreen({ inviteToken }) {
           password
         });
         if (signInError) throw signInError;
+        if (rememberMe) {
+          localStorage.setItem('noapp_remember_credentials', JSON.stringify({ email, password }));
+        } else {
+          localStorage.removeItem('noapp_remember_credentials');
+        }
       }
     } catch (err) {
       setError(err.message || 'Error de autenticación');
@@ -132,6 +146,17 @@ export default function AuthScreen({ inviteToken }) {
                 required
               />
             </div>
+          )}
+
+          {!isRegister && (
+            <label className="checkbox-row" style={{ marginTop: 0 }}>
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+              <span>Recordar usuario y contraseña</span>
+            </label>
           )}
 
           {error && <p className="auth-error">{error}</p>}
