@@ -5,6 +5,7 @@ export default function AuthScreen({ inviteToken }) {
   const [isRegister, setIsRegister] = useState(Boolean(inviteToken));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -18,6 +19,9 @@ export default function AuthScreen({ inviteToken }) {
 
     try {
       if (isRegister) {
+        if (password !== confirmPassword) {
+          throw new Error('Las contraseñas no coinciden.');
+        }
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
@@ -93,6 +97,21 @@ export default function AuthScreen({ inviteToken }) {
               required
             />
           </div>
+
+          {isRegister && (
+            <div className="form-group">
+              <label htmlFor="auth-confirm-password">Confirmar contraseña</label>
+              <input
+                id="auth-confirm-password"
+                type="password"
+                placeholder="Repite la contraseña"
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </div>
+          )}
 
           {error && <p className="auth-error">{error}</p>}
           {message && <p className="auth-success">{message}</p>}
