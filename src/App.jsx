@@ -643,8 +643,8 @@ export default function App() {
           <img src="/logo.png" alt="CustodiApp" className="app-logo mobile-only-logo" />
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: '1 1 auto', alignItems: 'flex-start', alignSelf: 'stretch', justifyContent: 'space-between' }}>
-          <nav className="tabs" style={{ margin: 0, borderBottom: 'none', justifyContent: 'flex-start', gap: '6px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: '1 1 auto', minWidth: 0, alignItems: 'flex-start', alignSelf: 'stretch', justifyContent: 'space-between' }}>
+          <nav className="tabs" style={{ margin: 0, borderBottom: 'none', justifyContent: 'flex-start', gap: '6px', flexWrap: 'wrap', width: '100%' }}>
             <button
               className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
               onClick={() => setActiveTab('calendar')}
