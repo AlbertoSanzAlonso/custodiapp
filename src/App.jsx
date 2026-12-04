@@ -566,7 +566,9 @@ export default function App() {
       payments: prev.payments.filter((p) => p.id !== id)
     }));
     if (isSupabaseConfigured && supabase) {
-      supabase.from('payments').delete().eq('id', id);
+      supabase.from('payments').delete().eq('id', id).then(({ error }) => {
+        if (error) console.error('Error eliminando pago en Supabase:', error);
+      });
     }
   };
 
