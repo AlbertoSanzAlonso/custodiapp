@@ -10,10 +10,21 @@ export const DEFAULT_SETTINGS = {
     4: 'me',      // Jueves
     5: 'weekend'  // Viernes
   },
+  weekdayHours: {
+    1: 'Salida del cole - 20:00',
+    2: 'Salida del cole - 20:00',
+    3: 'Salida del cole - 20:00',
+    4: 'Salida del cole - 20:00',
+    5: 'Salida del cole'
+  },
   anchorSaturday: '2026-12-05',
   anchorOwner: 'me',
+  weekendPickup: 'Viernes salida del cole',
+  weekendDropoff: 'Domingo 20:00',
   holidayFollowsWeekend: true,
   vacationStart2026: 'me',
+  vacationPickup: '10:00',
+  vacationDropoff: '20:00',
   monthlySupport: 250
 };
 
@@ -76,7 +87,7 @@ export default function SettingsModal({ settings, onSave, onClose }) {
             </div>
           </div>
 
-          <h4 className="settings-section-title">Reparto semanal (Lunes a Viernes)</h4>
+          <h4 className="settings-section-title">Reparto semanal y horarios (Lunes a Viernes)</h4>
           <div className="settings-weekdays">
             {WEEKDAYS.map((wd) => (
               <div key={wd.key} className="form-group">
@@ -87,8 +98,20 @@ export default function SettingsModal({ settings, onSave, onClose }) {
                 >
                   <option value="me">{form.parent1Name || 'Progenitor 1'}</option>
                   <option value="mom">{form.parent2Name || 'Progenitor 2'}</option>
+                  <option value="shared">Compartido</option>
                   <option value="weekend">Según fin de semana</option>
                 </select>
+                <input
+                  type="text"
+                  placeholder="Horario (ej. 17:00 - 20:00)"
+                  value={form.weekdayHours?.[wd.key] || ''}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: e.target.value }
+                    }))
+                  }
+                />
               </div>
             ))}
           </div>
@@ -112,7 +135,26 @@ export default function SettingsModal({ settings, onSave, onClose }) {
               >
                 <option value="me">{form.parent1Name || 'Progenitor 1'}</option>
                 <option value="mom">{form.parent2Name || 'Progenitor 2'}</option>
+                <option value="shared">Compartido</option>
               </select>
+            </div>
+            <div className="form-group">
+              <label>Recogida fin de semana</label>
+              <input
+                type="text"
+                placeholder="Ej. Viernes salida del cole"
+                value={form.weekendPickup || ''}
+                onChange={(e) => setForm({ ...form, weekendPickup: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label>Entrega fin de semana</label>
+              <input
+                type="text"
+                placeholder="Ej. Domingo 20:00"
+                value={form.weekendDropoff || ''}
+                onChange={(e) => setForm({ ...form, weekendDropoff: e.target.value })}
+              />
             </div>
             <div className="form-group">
               <label>1.er turno vacaciones (años pares, ej. 2026)</label>
@@ -132,6 +174,24 @@ export default function SettingsModal({ settings, onSave, onClose }) {
                 min="0"
                 value={form.monthlySupport}
                 onChange={(e) => setForm({ ...form, monthlySupport: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label>Recogida vacaciones</label>
+              <input
+                type="text"
+                placeholder="Ej. 10:00"
+                value={form.vacationPickup || ''}
+                onChange={(e) => setForm({ ...form, vacationPickup: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label>Entrega vacaciones</label>
+              <input
+                type="text"
+                placeholder="Ej. 20:00"
+                value={form.vacationDropoff || ''}
+                onChange={(e) => setForm({ ...form, vacationDropoff: e.target.value })}
               />
             </div>
           </div>
