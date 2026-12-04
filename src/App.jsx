@@ -607,6 +607,19 @@ export default function App() {
                 Propuesto por <strong>{pendingSettings.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name}</strong>
               </span>
               <span className="change-request-meta">
+                Cambios:{' '}
+                {(() => {
+                  const p = pendingSettings.settings || {};
+                  const diffs = [];
+                  if (p.parent1Name !== settings.parent1Name || p.parent2Name !== settings.parent2Name) diffs.push('Nombres');
+                  if (JSON.stringify(p.children) !== JSON.stringify(settings.children)) diffs.push('Hijos');
+                  if (JSON.stringify(p.weekdaySchedule) !== JSON.stringify(settings.weekdaySchedule) || JSON.stringify(p.weekdayHours) !== JSON.stringify(settings.weekdayHours)) diffs.push('Semana/Horarios');
+                  if (p.anchorSaturday !== settings.anchorSaturday || p.anchorOwner !== settings.anchorOwner || p.weekendPickup !== settings.weekendPickup || p.weekendDropoff !== settings.weekendDropoff) diffs.push('Fines de semana');
+                  if (p.vacationStart2026 !== settings.vacationStart2026 || p.vacationPickup !== settings.vacationPickup || p.vacationDropoff !== settings.vacationDropoff) diffs.push('Vacaciones');
+                  if (p.hasSupport !== settings.hasSupport || p.monthlySupport !== settings.monthlySupport || JSON.stringify(p.temporaryAddons) !== JSON.stringify(settings.temporaryAddons)) diffs.push('Manutención');
+                  return diffs.length ? diffs.join(', ') : 'Configuración inicial';
+                })()}
+                {' · '}
                 {settings.parent1Name}: {pendingSettings.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {pendingSettings.approvals?.mom ? '✅' : '⏳'}
               </span>
             </div>
@@ -722,7 +735,7 @@ export default function App() {
 
       {showSettingsModal && (
         <SettingsModal
-          settings={settings}
+          settings={pendingSettings?.settings || settings}
           onSave={handleProposeSettings}
           onSaveAndInvite={isSupabaseConfigured && membership ? () => setShowInviteModal(true) : null}
           onClose={() => setShowSettingsModal(false)}
