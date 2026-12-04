@@ -149,6 +149,8 @@ export default function CalendarTab({
   onRejectChange,
   onMarkReturned,
   onGoToTab,
+  onOpenQuickEvent,
+  onOpenQuickPayment,
   settings = DEFAULT_SETTINGS
 }) {
   const CUSTODY_LABELS = {
@@ -295,12 +297,18 @@ export default function CalendarTab({
             >
               Pedir cambio
             </button>
-            {onGoToTab && (
+            {(onOpenQuickEvent || onGoToTab) && (
               <>
-                <button className="btn btn-secondary btn-sm" onClick={() => onGoToTab('events')}>
+                <button
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onOpenQuickEvent ? onOpenQuickEvent(selectedDates[0]) : onGoToTab('events')}
+                >
                   + Evento / Actividad
                 </button>
-                <button className="btn btn-secondary btn-sm" onClick={() => onGoToTab('payments')}>
+                <button
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onOpenQuickPayment ? onOpenQuickPayment(selectedDates[0]) : onGoToTab('payments')}
+                >
                   + Pago
                 </button>
               </>
@@ -410,8 +418,16 @@ export default function CalendarTab({
         dateKey={editingNoteDate}
         initialNote={editingNoteDate ? days[editingNoteDate]?.note : ''}
         dayEvents={editingNoteDate ? events.filter((ev) => ev.date === editingNoteDate) : []}
-        onAddEventForDay={onGoToTab ? () => { setEditingNoteDate(null); onGoToTab('events'); } : null}
-        onAddPaymentForDay={onGoToTab ? () => { setEditingNoteDate(null); onGoToTab('payments'); } : null}
+        onAddEventForDay={(key) => {
+          setEditingNoteDate(null);
+          if (onOpenQuickEvent) onOpenQuickEvent(key);
+          else if (onGoToTab) onGoToTab('events');
+        }}
+        onAddPaymentForDay={(key) => {
+          setEditingNoteDate(null);
+          if (onOpenQuickPayment) onOpenQuickPayment(key);
+          else if (onGoToTab) onGoToTab('payments');
+        }}
         onSave={(key, text) => {
           onUpdateDay(key, days[key]?.custody || null, text || null);
           setEditingNoteDate(null);

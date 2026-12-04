@@ -63,6 +63,7 @@ export default function App() {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showRequestsModal, setShowRequestsModal] = useState(false);
+  const [quickModal, setQuickModal] = useState(null); // { type: 'event' | 'payment', dateKey }
   const [menuOpen, setMenuOpen] = useState(false);
   const settingsKey = membership?.family_id ? `noapp_settings_${membership.family_id}` : 'noapp_settings_v1';
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -694,6 +695,8 @@ export default function App() {
           onRejectChange={handleRejectChange}
           onMarkReturned={handleMarkReturned}
           onGoToTab={setActiveTab}
+          onOpenQuickEvent={(dateKey) => setQuickModal({ type: 'event', dateKey })}
+          onOpenQuickPayment={(dateKey) => setQuickModal({ type: 'payment', dateKey })}
           settings={settings}
         />
       )}
@@ -896,6 +899,121 @@ export default function App() {
                 </>
               );
             })()}
+          </div>
+        </div>
+      )}
+
+      {quickModal && (
+        <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setQuickModal(null)}>
+          <div className="modal-content">
+            <div className="modal-header">
+              <h3>{quickModal.type === 'event' ? '🎉 Nuevo evento / actividad' : '💶 Nuevo pago'}</h3>
+              <button className="btn-close" aria-label="Cerrar" onClick={() => setQuickModal(null)}>&times;</button>
+            </div>
+            <p className="modal-date">Fecha: {quickModal.dateKey.split('-').reverse().join('/')}</p>
+            {quickModal.type === 'event' ? (
+              <form
+                className="auth-form"
+                style={{ marginTop: 0 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const fd = new FormData(e.target);
+                  const title = String(fd.get('title') || '').trim();
+                  if (!title) return;
+                  const amount = parseFloat(fd.get('amount')) || 0;
+                  setData((prev) => ({
+                    ...prev,
+                    events: [
+                      ...(prev.events || []),
+                      {
+                        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                        date: quickModal.dateKey,
+                        title,
+                        payer: String(fd.get('payer') || 'both'),
+                        amount,
+                        paid: amount === 0,
+                        reminder: String(fd.get('reminder') || '1_day_before'),
+                        createdBy: currentUser,
+                        permissionStatus: 'approved',
+                        note: String(fd.get('note') || '').trim()
+                      }
+                    ]
+                  }));
+                  setQuickModal(null);
+                }}
+              >
+                <div className="form-group">
+                  <label>Evento / Actividad</label>
+                  <input name="title" type="text" placeholder="Ej. Cumpleaños, excursión..." required autoFocus />
+                </div>
+                <div className="form-group">
+                  <label>¿Quién paga?</label>
+                  <select name="payer" defaultValue="both">
+                    <option value="both">Ambos (50/50)</option>
+                    <option value="me">{settings.parent1Name}</option>
+                    <option value="mom">{settings.parent2Name}</option>
+                    <option value="none">Sin coste</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Importe (€, opcional)</label>
+                  <input name="amount" type="number" step="0.01" min="0" placeholder="0.00" />
+                </div>
+                <div className="form-group">
+                  <label>Nota (opcional)</label>
+                  <input name="note" type="text" placeholder="Lugar, hora..." />
+                </div>
+                <div className="modal-footer" style={{ marginTop: '8px' }}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setQuickModal(null)}>Cancelar</button>
+                  <button type="submit" className="btn btn-primary btn-sm">Guardar evento</button>
+                </div>
+              </form>
+            ) : (
+              <form
+                className="auth-form"
+                style={{ marginTop: 0 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const fd = new FormData(e.target);
+                  const amount = parseFloat(fd.get('amount'));
+                  if (isNaN(amount) || amount < 0) return;
+                  handleAddPayment({
+                    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                    date: quickModal.dateKey,
+                    amount,
+                    concept: String(fd.get('concept') || 'Pago puntual').trim() || 'Pago puntual',
+                    childId: 'all',
+                    status: String(fd.get('status') || 'paid'),
+                    note: String(fd.get('note') || '').trim()
+                  });
+                  setQuickModal(null);
+                }}
+              >
+                <div className="form-group">
+                  <label>Concepto</label>
+                  <input name="concept" type="text" defaultValue="Pago puntual" required autoFocus />
+                </div>
+                <div className="form-group">
+                  <label>Importe (€)</label>
+                  <input name="amount" type="number" step="0.01" min="0" placeholder="0.00" required />
+                </div>
+                <div className="form-group">
+                  <label>Estado</label>
+                  <select name="status" defaultValue="paid">
+                    <option value="paid">Pagado</option>
+                    <option value="pending">Pendiente</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Nota (opcional)</label>
+                  <input name="note" type="text" placeholder="Transferencia, Bizum..." />
+                </div>
+                <div className="modal-footer" style={{ marginTop: '8px' }}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setQuickModal(null)}>Cancelar</button>
+                  <button type="submit" className="btn btn-primary btn-sm">Guardar pago</button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
