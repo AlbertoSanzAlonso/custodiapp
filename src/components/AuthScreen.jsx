@@ -1,0 +1,118 @@
+import { useState } from 'react';
+import { supabase } from '../lib/supabase.js';
+
+export default function AuthScreen({ inviteToken }) {
+  const [isRegister, setIsRegister] = useState(Boolean(inviteToken));
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    setLoading(true);
+
+    try {
+      if (isRegister) {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { display_name: displayName.trim() || email.split('@')[0] }
+          }
+        });
+        if (signUpError) throw signUpError;
+        if (!data.session) {
+          setMessage('Cuenta creada. Revisa tu email para confirmar el registro y luego inicia sesión.');
+        }
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password
+        });
+        if (signInError) throw signInError;
+      }
+    } catch (err) {
+      setError(err.message || 'Error de autenticación');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-container">
+      <div className="auth-card">
+        <h1>NOAPP</h1>
+        <p className="subtitle">
+          {inviteToken
+            ? 'Has recibido una invitación familiar. Regístrate o inicia sesión para unirte.'
+            : 'Calendario de custodia compartido y control de manutención'}
+        </p>
+
+        <form onSubmit={handleSubmit} className="auth-form">
+          {isRegister && (
+            <div className="form-group">
+              <label htmlFor="auth-name">Tu nombre</label>
+              <input
+                id="auth-name"
+                type="text"
+                placeholder="Ej. Alberto"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                required
+              />
+            </div>
+          )}
+
+          <div className="form-group">
+            <label htmlFor="auth-email">Email</label>
+            <input
+              id="auth-email"
+              type="email"
+              placeholder="tu@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="auth-password">Contraseña</label>
+            <input
+              id="auth-password"
+              type="password"
+              placeholder="Mínimo 6 caracteres"
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          {error && <p className="auth-error">{error}</p>}
+          {message && <p className="auth-success">{message}</p>}
+
+          <button type="submit" className="btn btn-primary" disabled={loading}>
+            {loading ? 'Procesando...' : isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          className="btn-link"
+          onClick={() => {
+            setIsRegister((r) => !r);
+            setError('');
+            setMessage('');
+          }}
+        >
+          {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
+        </button>
+      </div>
+    </div>
+  );
+}

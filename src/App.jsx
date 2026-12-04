@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import CalendarTab, { getAlternatingWeekendCustody } from './components/CalendarTab.jsx';
 import PaymentsTab from './components/PaymentsTab.jsx';
+import AuthScreen from './components/AuthScreen.jsx';
+import InviteModal from './components/InviteModal.jsx';
 import { supabase, isSupabaseConfigured } from './lib/supabase.js';
 
 const STORAGE_KEY = 'noapp_custody_v1';
@@ -46,6 +48,16 @@ export default function App() {
   const [data, setData] = useState(loadInitialState);
   const [currentUser, setCurrentUser] = useState(() => localStorage.getItem(USER_KEY) || 'me');
 
+  // Estado de autenticación con Supabase
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [membership, setMembership] = useState(null); // { family_id, role, display_name }
+  const [familyName, setFamilyName] = useState('');
+  const [selectedRole, setSelectedRole] = useState('me');
+  const [showInviteModal, setShowInviteModal] = useState(false);
+
+  const inviteToken = new URLSearchParams(window.location.search).get('invite');
+
   useEffect(() => {
     localStorage.setItem(USER_KEY, currentUser);
   }, [currentUser]);
@@ -58,15 +70,82 @@ export default function App() {
     }
   }, [data]);
 
-  // Cargar datos compartidos desde Supabase si está configurado
+  // Escuchar sesión de Supabase Auth
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s);
+      setAuthLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      setAuthLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Cargar membresía de familia o aceptar invitación
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !session?.user) {
+      setMembership(null);
+      return;
+    }
+
+    async function loadOrAcceptInvite() {
+      const userId = session.user.id;
+      const displayName = session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Padre/Madre';
+
+      // 1. Si hay token de invitación en la URL, aceptarla
+      if (inviteToken) {
+        const { data: inv } = await supabase
+          .from('family_invitations')
+          .select('*')
+          .eq('token', inviteToken)
+          .eq('status', 'pending')
+          .maybeSingle();
+
+        if (inv) {
+          await supabase.from('family_members').upsert({
+            family_id: inv.family_id,
+            user_id: userId,
+            role: inv.role,
+            display_name: displayName,
+            email: session.user.email
+          });
+          await supabase.from('family_invitations').update({ status: 'accepted' }).eq('id', inv.id);
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+      }
+
+      // 2. Buscar membresía actual
+      const { data: member } = await supabase
+        .from('family_members')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (member) {
+        setMembership(member);
+        setCurrentUser(member.role);
+      }
+    }
+
+    loadOrAcceptInvite();
+  }, [session, inviteToken]);
+
+  // Cargar datos compartidos de la familia desde Supabase
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !membership?.family_id) return;
+
     async function fetchRemote() {
+      const fid = membership.family_id;
       const [daysRes, reqsRes, payRes] = await Promise.all([
-        supabase.from('custody_days').select('*'),
-        supabase.from('change_requests').select('*').order('created_at', { ascending: false }),
-        supabase.from('payments').select('*').order('date', { ascending: false })
+        supabase.from('custody_days').select('*').eq('family_id', fid),
+        supabase.from('change_requests').select('*').eq('family_id', fid).order('created_at', { ascending: false }),
+        supabase.from('payments').select('*').eq('family_id', fid).order('date', { ascending: false })
       ]);
 
       setData((prev) => {
@@ -111,7 +190,33 @@ export default function App() {
     }
 
     fetchRemote();
-  }, []);
+  }, [membership?.family_id]);
+
+  const handleCreateFamily = async (e) => {
+    e.preventDefault();
+    if (!supabase || !session?.user) return;
+    const name = familyName.trim() || 'Mi Familia';
+    const displayName = session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Padre/Madre';
+
+    const { data: fam, error } = await supabase
+      .from('families')
+      .insert({ name, created_by: session.user.id })
+      .select()
+      .single();
+
+    if (!error && fam) {
+      const member = {
+        family_id: fam.id,
+        user_id: session.user.id,
+        role: selectedRole,
+        display_name: displayName,
+        email: session.user.email
+      };
+      await supabase.from('family_members').insert(member);
+      setMembership(member);
+      setCurrentUser(selectedRole);
+    }
+  };
 
   const handleUpdateDay = (dateKey, custody, note) => {
     setData((prev) => {
@@ -126,8 +231,9 @@ export default function App() {
       }
       return { ...prev, days: nextDays };
     });
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured && supabase && membership?.family_id) {
       supabase.from('custody_days').upsert({
+        family_id: membership.family_id,
         date_key: dateKey,
         custody: custody || null,
         note: note || null,
@@ -152,9 +258,10 @@ export default function App() {
       ...prev,
       changeRequests: [req, ...(prev.changeRequests || [])]
     }));
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured && supabase && membership?.family_id) {
       supabase.from('change_requests').insert({
         id: req.id,
+        family_id: membership.family_id,
         date_key: req.dateKey,
         target_custody: req.targetCustody,
         proposed_by: req.proposedBy,
@@ -185,8 +292,9 @@ export default function App() {
           };
           if (!target.targetCustody) delete nextDays[target.dateKey].custody;
         }
-        if (isSupabaseConfigured && supabase) {
+        if (isSupabaseConfigured && supabase && membership?.family_id) {
           supabase.from('custody_days').upsert({
+            family_id: membership.family_id,
             date_key: target.dateKey,
             custody: target.targetCustody || null,
             note: existing.note || null,
@@ -231,9 +339,10 @@ export default function App() {
       ...prev,
       payments: [...prev.payments, payment]
     }));
-    if (isSupabaseConfigured && supabase) {
+    if (isSupabaseConfigured && supabase && membership?.family_id) {
       supabase.from('payments').insert({
         id: payment.id,
+        family_id: membership.family_id,
         date: payment.date,
         amount: payment.amount,
         concept: payment.concept,
@@ -287,7 +396,8 @@ export default function App() {
         if (parsed && typeof parsed === 'object') {
           setData({
             days: parsed.days || {},
-            payments: Array.isArray(parsed.payments) ? parsed.payments : []
+            payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+            changeRequests: Array.isArray(parsed.changeRequests) ? parsed.changeRequests : []
           });
           alert('Copia de seguridad restaurada correctamente.');
         }
@@ -299,6 +409,50 @@ export default function App() {
     e.target.value = '';
   };
 
+  // Si Supabase está configurado: mostrar AuthScreen si no hay sesión, o Crear Familia si no tiene familia aún
+  if (isSupabaseConfigured) {
+    if (authLoading) {
+      return <div className="auth-container"><p>Cargando sesión...</p></div>;
+    }
+    if (!session) {
+      return <AuthScreen inviteToken={inviteToken} />;
+    }
+    if (!membership) {
+      return (
+        <div className="auth-container">
+          <div className="auth-card">
+            <h1>Configura tu familia</h1>
+            <p className="subtitle">Crea tu espacio compartido y luego invita al otro progenitor.</p>
+            <form onSubmit={handleCreateFamily} className="auth-form">
+              <div className="form-group">
+                <label htmlFor="family-name">Nombre de la familia</label>
+                <input
+                  id="family-name"
+                  type="text"
+                  placeholder="Ej. Familia Sanz"
+                  value={familyName}
+                  onChange={(e) => setFamilyName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="family-role">Tu rol en el calendario</label>
+                <select id="family-role" value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)}>
+                  <option value="me">Alberto (Progenitor 1)</option>
+                  <option value="mom">Anabel (Progenitor 2)</option>
+                </select>
+              </div>
+              <button type="submit" className="btn btn-primary">Crear espacio familiar</button>
+            </form>
+            <button type="button" className="btn-link" onClick={() => supabase.auth.signOut()}>
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      );
+    }
+  }
+
   return (
     <div className="app-container">
       <header className="app-header">
@@ -307,25 +461,37 @@ export default function App() {
           <p className="subtitle">Calendario de custodia y control de manutención</p>
         </div>
         <div className="header-actions">
-          <div className="user-switcher" role="group" aria-label="Usuario conectado">
-            <span className="user-label">Conectado:</span>
-            <button
-              className={`btn btn-sm ${currentUser === 'me' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setCurrentUser('me')}
-            >
-              Alberto
-            </button>
-            <button
-              className={`btn btn-sm ${currentUser === 'mom' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setCurrentUser('mom')}
-            >
-              Anabel
-            </button>
-          </div>
-          <button className="btn btn-secondary" onClick={handleExportJson} title="Descargar copia de seguridad">
+          {isSupabaseConfigured && membership ? (
+            <>
+              <span className="user-label">Hola, {membership.display_name}</span>
+              <button className="btn btn-primary btn-sm" onClick={() => setShowInviteModal(true)}>
+                Invitar progenitor
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
+                Salir
+              </button>
+            </>
+          ) : (
+            <div className="user-switcher" role="group" aria-label="Usuario conectado">
+              <span className="user-label">Conectado:</span>
+              <button
+                className={`btn btn-sm ${currentUser === 'me' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setCurrentUser('me')}
+              >
+                Alberto
+              </button>
+              <button
+                className={`btn btn-sm ${currentUser === 'mom' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setCurrentUser('mom')}
+              >
+                Anabel
+              </button>
+            </div>
+          )}
+          <button className="btn btn-secondary btn-sm" onClick={handleExportJson} title="Descargar copia de seguridad">
             Exportar JSON
           </button>
-          <label className="btn btn-secondary" title="Restaurar copia de seguridad">
+          <label className="btn btn-secondary btn-sm" title="Restaurar copia de seguridad">
             Importar JSON
             <input type="file" accept=".json" hidden onChange={handleImportJson} />
           </label>
@@ -363,6 +529,15 @@ export default function App() {
           onAddPayment={handleAddPayment}
           onToggleStatus={handleTogglePaymentStatus}
           onDeletePayment={handleDeletePayment}
+        />
+      )}
+
+      {showInviteModal && membership && session?.user && (
+        <InviteModal
+          familyId={membership.family_id}
+          currentUserRole={membership.role}
+          userId={session.user.id}
+          onClose={() => setShowInviteModal(false)}
         />
       )}
     </div>
