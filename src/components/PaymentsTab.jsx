@@ -20,15 +20,18 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
   const addonsTotal = activeAddons.reduce((sum, a) => sum + Number(a.amount || 0), 0);
   const expectedMonthly = fixedSupport + addonsTotal;
 
+  const childrenList = settings?.children || [{ id: 'child-1', name: 'Hijo/a 1' }];
   const [date, setDate] = useState(todayStr);
   const [amount, setAmount] = useState(expectedMonthly > 0 ? String(expectedMonthly) : '');
   const [concept, setConcept] = useState('Manutención mensual');
   const [customConcept, setCustomConcept] = useState('');
+  const [childId, setChildId] = useState('all');
   const [status, setStatus] = useState('paid');
   const [note, setNote] = useState('');
 
   const [yearFilter, setYearFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [childFilter, setChildFilter] = useState('all');
 
   const years = useMemo(() => {
     const set = new Set(payments.map((p) => p.date.slice(0, 4)));
@@ -42,9 +45,10 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
       .filter((p) => {
         if (yearFilter !== 'all' && !p.date.startsWith(yearFilter)) return false;
         if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+        if (childFilter !== 'all' && (p.childId || 'all') !== childFilter) return false;
         return true;
       });
-  }, [payments, yearFilter, statusFilter]);
+  }, [payments, yearFilter, statusFilter, childFilter]);
 
   const activeYear = yearFilter === 'all' ? String(today.getFullYear()) : yearFilter;
 
@@ -86,6 +90,7 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
       date,
       amount: num,
       concept: finalConcept,
+      childId,
       status,
       note: note.trim()
     });
@@ -205,6 +210,15 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
             </div>
           )}
           <div className="form-group">
+            <label htmlFor="pay-child">Hijo / Hija</label>
+            <select id="pay-child" value={childId} onChange={(e) => setChildId(e.target.value)}>
+              <option value="all">Todos / General</option>
+              {childrenList.map((c) => (
+                <option key={c.id} value={c.id}>{c.name || 'Hijo/a'}</option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
             <label htmlFor="pay-status">Estado</label>
             <select id="pay-status" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="paid">Pagado</option>
@@ -231,6 +245,12 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
         <div className="list-header">
           <h3>Historial de Pagos</h3>
           <div className="list-filters">
+            <select value={childFilter} onChange={(e) => setChildFilter(e.target.value)}>
+              <option value="all">Todos los hijos</option>
+              {childrenList.map((c) => (
+                <option key={c.id} value={c.id}>{c.name || 'Hijo/a'}</option>
+              ))}
+            </select>
             <select value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
               <option value="all">Todos los años</option>
               {years.map((y) => (
@@ -253,6 +273,7 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
             <thead>
               <tr>
                 <th>Fecha</th>
+                <th>Hijo/a</th>
                 <th>Concepto</th>
                 <th>Nota</th>
                 <th>Importe</th>
@@ -261,9 +282,14 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
               </tr>
             </thead>
             <tbody>
-              {filteredPayments.map((p) => (
+              {filteredPayments.map((p) => {
+                const childName = p.childId && p.childId !== 'all'
+                  ? (childrenList.find((c) => c.id === p.childId)?.name || 'Hijo/a')
+                  : 'General';
+                return (
                 <tr key={p.id}>
                   <td>{p.date.split('-').reverse().join('/')}</td>
+                  <td>{childName}</td>
                   <td>{p.concept}</td>
                   <td>{p.note || '—'}</td>
                   <td style={{ fontWeight: 600 }}>{formatCurrency(p.amount)}</td>
@@ -282,7 +308,8 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
           {filteredPayments.length === 0 && (

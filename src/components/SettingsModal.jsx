@@ -3,6 +3,7 @@ import { useState } from 'react';
 export const DEFAULT_SETTINGS = {
   parent1Name: 'Progenitor 1',
   parent2Name: 'Progenitor 2',
+  children: [{ id: 'child-1', name: 'Hijo/a 1' }],
   weekdaySchedule: {
     1: 'mom',     // Lunes
     2: 'me',      // Martes
@@ -114,6 +115,58 @@ export default function SettingsModal({ settings, onSave, onClose }) {
                     required
                   />
                 </div>
+              </div>
+
+              <h4 className="settings-section-title">Hijos / Hijas</h4>
+              <div className="addons-box">
+                <div className="addons-header">
+                  <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                    Añade los hijos para asignarles gastos y eventos
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        children: [
+                          ...(prev.children || []),
+                          { id: Date.now().toString(36), name: '' }
+                        ]
+                      }))
+                    }
+                  >
+                    + Añadir hijo/a
+                  </button>
+                </div>
+                {(form.children || []).map((child, idx) => (
+                  <div key={child.id} className="addon-row">
+                    <input
+                      type="text"
+                      placeholder={`Nombre hijo/a ${idx + 1}`}
+                      value={child.name}
+                      onChange={(e) => {
+                        const next = [...(form.children || [])];
+                        next[idx] = { ...child, name: e.target.value };
+                        setForm({ ...form, children: next });
+                      }}
+                    />
+                    {(form.children || []).length > 1 && (
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            children: (prev.children || []).filter((c) => c.id !== child.id)
+                          }))
+                        }
+                      >
+                        &times;
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
 
               <h4 className="settings-section-title">Reparto semanal y horarios (Lunes a Viernes)</h4>
