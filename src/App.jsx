@@ -511,18 +511,24 @@ export default function App() {
           <p className="subtitle">Calendario de custodia y control de manutención</p>
         </div>
         <div className="header-actions">
-          {isSupabaseConfigured && membership ? (
+          {isSupabaseConfigured && session ? (
             <>
-              <span className="user-label">Conectado: <strong>{membership.display_name}</strong></span>
-              <button className="btn btn-primary btn-sm" onClick={() => setShowInviteModal(true)}>
-                Invitar progenitor
-              </button>
+              {membership && (
+                <>
+                  <span className="user-label">Conectado: <strong>{membership.display_name}</strong></span>
+                  <button className="btn btn-primary btn-sm" onClick={() => setShowInviteModal(true)}>
+                    Invitar progenitor
+                  </button>
+                </>
+              )}
               <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
                 Cerrar sesión
               </button>
             </>
           ) : (
-            <span className="user-label">Modo local (sin Supabase)</span>
+            <span className="user-label" title="Añade VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en Vercel para activar Login/Logout">
+              Modo local (añade Supabase en Vercel para Login)
+            </span>
           )}
           <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)} title="Configurar días, nombres, vacaciones y manutención">
             ⚙️ Condiciones
