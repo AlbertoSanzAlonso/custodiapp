@@ -30,8 +30,8 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
       });
   }, [familyId]);
 
-  const handleCreateInvite = async (e) => {
-    e.preventDefault();
+  const handleCreateInvite = async (e, openMail = true) => {
+    if (e) e.preventDefault();
     setError('');
     setLoading(true);
     try {
@@ -43,7 +43,7 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
         .from('family_invitations')
         .insert({
           family_id: familyId,
-          invited_email: email.trim().toLowerCase(),
+          invited_email: (email.trim() || 'invitado@pendiente').toLowerCase(),
           role: otherRole,
           token,
           created_by: userId
@@ -54,11 +54,13 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
       if (inserted) setPendingId(inserted.id);
       const url = `${window.location.origin}${window.location.pathname}?invite=${token}`;
       setInviteLink(url);
-      const subject = encodeURIComponent('Solicitud de conexión familiar en CustodiApp');
-      const body = encodeURIComponent(
-        `Hola,\n\nTe envío esta solicitud para conectarnos en CustodiApp y compartir el calendario de custodia, eventos y pagos.\n\nAcepta la invitación entrando en este enlace:\n${url}`
-      );
-      window.location.href = `mailto:${encodeURIComponent(email.trim())}?subject=${subject}&body=${body}`;
+      if (openMail && email.trim()) {
+        const subject = encodeURIComponent('Solicitud de conexión familiar en CustodiApp');
+        const body = encodeURIComponent(
+          `Hola,\n\nTe envío esta solicitud para conectarnos en CustodiApp y compartir el calendario de custodia, eventos y pagos.\n\nAcepta la invitación entrando en este enlace:\n${url}`
+        );
+        window.location.href = `mailto:${encodeURIComponent(email.trim())}?subject=${subject}&body=${body}`;
+      }
     } catch (err) {
       setError(err.message || 'No se pudo generar la invitación');
     } finally {
@@ -99,9 +101,19 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
             {error && <p className="auth-error">{error}</p>}
             <div className="modal-footer" style={{ marginTop: '14px' }}>
               <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>
-              <button type="submit" className="btn btn-primary btn-sm" disabled={loading}>
-                {loading ? 'Enviando...' : 'Enviar solicitud por correo'}
-              </button>
+              <div className="modal-footer-right">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={loading}
+                  onClick={() => handleCreateInvite(null, false)}
+                >
+                  Ver enlace
+                </button>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={loading}>
+                  {loading ? 'Enviando...' : 'Enviar por correo'}
+                </button>
+              </div>
             </div>
           </form>
         ) : (
