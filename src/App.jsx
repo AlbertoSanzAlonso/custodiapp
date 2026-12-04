@@ -905,7 +905,14 @@ export default function App() {
                             : ' (queda a devolver)'}
                         </span>
                         <span className="change-request-meta">
-                          {settings.parent1Name}: {req.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {req.approvals?.mom ? '✅' : '⏳'}
+                          {(() => {
+                            const pending = [];
+                            if (!req.approvals?.me) pending.push(settings.parent1Name);
+                            if (!req.approvals?.mom) pending.push(settings.parent2Name);
+                            return pending.length > 0
+                              ? `Pendiente de ${pending.join(' y ')} ⏳`
+                              : 'Aceptado por ambos ✅';
+                          })()}
                           {req.reason ? ` · Motivo: ${req.reason}` : ''}
                         </span>
                       </div>
