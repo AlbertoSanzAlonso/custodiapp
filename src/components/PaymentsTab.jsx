@@ -12,17 +12,29 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
-  const currentMonth = today.getMonth() + 1;
+  const childrenList = settings?.children || [{ id: 'child-1', name: 'Hijo/a 1' }];
+  const [date, setDate] = useState(todayStr);
+  const selectedMonth = Number(date?.split('-')[1]) || (today.getMonth() + 1);
   const fixedSupport = settings?.hasSupport !== false ? Number(settings?.monthlySupport || 0) : 0;
   const activeAddons = (settings?.temporaryAddons || []).filter((a) => {
     if (!a.active || !(a.amount > 0)) return false;
-    return !a.months || a.months.length === 0 || a.months.includes(currentMonth);
+    return !a.months || a.months.length === 0 || a.months.includes(selectedMonth);
   });
   const addonsTotal = activeAddons.reduce((sum, a) => sum + Number(a.amount || 0), 0);
   const expectedMonthly = fixedSupport + addonsTotal;
 
-  const childrenList = settings?.children || [{ id: 'child-1', name: 'Hijo/a 1' }];
-  const [date, setDate] = useState(todayStr);
+  const stipulatedItems = useMemo(() => {
+    const items = [];
+    if (fixedSupport > 0) {
+      items.push({ id: 'fixed-support', label: 'Manutención mensual', amount: fixedSupport });
+    }
+    activeAddons.forEach((a) => {
+      items.push({ id: a.id, label: a.name || 'Añadido', amount: Number(a.amount || 0) });
+    });
+    return items;
+  }, [fixedSupport, activeAddons]);
+
+  const [selectedStipulatedIds, setSelectedStipulatedIds] = useState([]);
   const [amount, setAmount] = useState(expectedMonthly > 0 ? String(expectedMonthly) : '');
   const [concept, setConcept] = useState('Manutención mensual');
   const [customConcept, setCustomConcept] = useState('');
@@ -220,6 +232,7 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
               onChange={(e) => {
                 const val = e.target.value;
                 setConcept(val);
+                setSelectedStipulatedIds([]);
                 if (val === 'Manutención mensual' && fixedSupport > 0) {
                   setAmount(String(fixedSupport));
                 } else if (val === 'Cuota mensual completa' && expectedMonthly > 0) {
@@ -255,6 +268,58 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
               <option value="Otro">Otro</option>
             </select>
           </div>
+          {stipulatedItems.length > 0 && (
+            <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+              <label>Pagos estipulados para este mes (puedes marcar uno o varios)</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
+                {stipulatedItems.map((item) => {
+                  const checked = selectedStipulatedIds.includes(item.id);
+                  return (
+                    <label
+                      key={item.id}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 12px',
+                        borderRadius: '999px',
+                        border: checked ? '1.5px solid var(--primary, #2563eb)' : '1px solid var(--border, #d1d5db)',
+                        background: checked ? 'rgba(37, 99, 235, 0.1)' : 'var(--bg-card, #fff)',
+                        cursor: 'pointer',
+                        fontSize: '0.88rem',
+                        fontWeight: checked ? 600 : 400
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          const nextIds = checked
+                            ? selectedStipulatedIds.filter((id) => id !== item.id)
+                            : [...selectedStipulatedIds, item.id];
+                          setSelectedStipulatedIds(nextIds);
+                          const chosen = stipulatedItems.filter((it) => nextIds.includes(it.id));
+                          if (chosen.length > 0) {
+                            const total = chosen.reduce((s, it) => s + it.amount, 0);
+                            setAmount(String(total));
+                            if (chosen.length === stipulatedItems.length && stipulatedItems.length > 1) {
+                              setConcept('Cuota mensual completa');
+                            } else if (chosen.length === 1) {
+                              setConcept(chosen[0].label);
+                            } else {
+                              setConcept('Pago puntual');
+                              setCustomConcept(chosen.map((it) => it.label).join(' + '));
+                            }
+                          }
+                        }}
+                      />
+                      <span>{item.label} ({formatCurrency(item.amount)})</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {concept === 'Pago puntual' && (
             <div className="form-group">
               <label htmlFor="pay-custom-concept">Concepto puntual</label>
