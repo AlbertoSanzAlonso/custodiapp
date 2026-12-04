@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase.js';
 
 export default function InviteModal({ familyId, currentUserRole, userId, onClose }) {
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(() => localStorage.getItem('noapp_partner_phone') || '');
   const [inviteLink, setInviteLink] = useState('');
   const [pendingId, setPendingId] = useState(null);
   const [loading, setLoading] = useState(false);

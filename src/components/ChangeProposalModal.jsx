@@ -13,6 +13,9 @@ export default function ChangeProposalModal({
   const [compensationType, setCompensationType] = useState('owed'); // 'owed' | 'swap'
   const [exchangeDate, setExchangeDate] = useState('');
   const [reason, setReason] = useState('');
+  const [notifyVia, setNotifyVia] = useState('whatsapp'); // 'whatsapp' | 'email' | 'none'
+  const savedPhone = localStorage.getItem('noapp_partner_phone') || '';
+  const [phone, setPhone] = useState(savedPhone);
 
   if (!dateKey) return null;
 
@@ -34,6 +37,18 @@ export default function ChangeProposalModal({
       exchangeDate: compensationType === 'swap' ? exchangeDate : null,
       reason: reason.trim()
     });
+
+    const targetName = targetCustody === 'me' ? parent1Name : targetCustody === 'mom' ? parent2Name : 'Compartido';
+    const msg = `Hola, he solicitado un cambio en CustodiApp para el ${d}/${m}/${y} (pasar a ${targetName})${reason.trim() ? `. Motivo: ${reason.trim()}` : ''}. Entra en la app para validarlo:\n${window.location.origin}`;
+
+    if (notifyVia === 'whatsapp') {
+      const cleanPhone = phone.replace(/\D/g, '');
+      if (cleanPhone) localStorage.setItem('noapp_partner_phone', cleanPhone);
+      window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    } else if (notifyVia === 'email') {
+      window.location.href = `mailto:?subject=${encodeURIComponent('CustodiApp: Solicitud de cambio')}&body=${encodeURIComponent(msg)}`;
+    }
+
     onClose();
   };
 
@@ -85,6 +100,28 @@ export default function ChangeProposalModal({
               onChange={(e) => setReason(e.target.value)}
             />
           </div>
+
+          <div className="form-group">
+            <label>Solicitar validación por</label>
+            <select value={notifyVia} onChange={(e) => setNotifyVia(e.target.value)}>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">Correo electrónico</option>
+              <option value="none">Solo guardar en la app</option>
+            </select>
+          </div>
+
+          {notifyVia === 'whatsapp' && !savedPhone && (
+            <div className="form-group">
+              <label>Teléfono del otro progenitor (se guardará para próximos envíos)</label>
+              <input
+                type="tel"
+                placeholder="34600112233"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+              />
+            </div>
+          )}
 
           <div className="modal-footer" style={{ marginTop: '8px' }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>
