@@ -227,6 +227,7 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
               <label>Recogida fin de semana</label>
               <input
                 type="text"
+                list="pickup-options"
                 placeholder="Ej. Viernes salida del cole"
                 value={form.weekendPickup || ''}
                 onChange={(e) => setForm({ ...form, weekendPickup: e.target.value })}
@@ -236,7 +237,8 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
               <label>Entrega fin de semana</label>
               <input
                 type="text"
-                placeholder="Ej. Domingo 20:00"
+                list="dropoff-options"
+                placeholder="Ej. Domingo 20:00 o Lunes entrada al cole"
                 value={form.weekendDropoff || ''}
                 onChange={(e) => setForm({ ...form, weekendDropoff: e.target.value })}
               />
@@ -265,7 +267,8 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
               <label>Recogida vacaciones</label>
               <input
                 type="text"
-                placeholder="Ej. 10:00"
+                list="pickup-options"
+                placeholder="Ej. Salida del cole o 10:00"
                 value={form.vacationPickup || ''}
                 onChange={(e) => setForm({ ...form, vacationPickup: e.target.value })}
               />
@@ -274,12 +277,26 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
               <label>Entrega vacaciones</label>
               <input
                 type="text"
-                placeholder="Ej. 20:00"
+                list="dropoff-options"
+                placeholder="Ej. Entrada al cole o 20:00"
                 value={form.vacationDropoff || ''}
                 onChange={(e) => setForm({ ...form, vacationDropoff: e.target.value })}
               />
             </div>
           </div>
+
+          <datalist id="pickup-options">
+            <option value="Salida del cole" />
+            <option value="Viernes salida del cole" />
+            <option value="10:00" />
+            <option value="17:00" />
+          </datalist>
+          <datalist id="dropoff-options">
+            <option value="Entrada al cole" />
+            <option value="Lunes entrada al cole" />
+            <option value="Domingo 20:00" />
+            <option value="20:00" />
+          </datalist>
 
               <label className="checkbox-row">
                 <input
