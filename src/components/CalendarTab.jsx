@@ -321,7 +321,7 @@ export default function CalendarTab({
             </span>
             <button
               className="btn btn-primary btn-sm"
-              onClick={() => setProposingDate({ dateKey: selectedDates[0], currentCustody: days[selectedDates[0]]?.custody || null })}
+              onClick={() => setProposingDate({ dateKey: selectedDates[0], dateKeys: [...selectedDates], currentCustody: days[selectedDates[0]]?.custody || null })}
             >
               Pedir cambio
             </button>
@@ -549,6 +549,7 @@ export default function CalendarTab({
       {proposingDate && (
         <ChangeProposalModal
           dateKey={proposingDate.dateKey}
+          dateKeys={proposingDate.dateKeys}
           currentCustody={proposingDate.currentCustody}
           parent1Name={CUSTODY_LABELS.me}
           parent2Name={CUSTODY_LABELS.mom}

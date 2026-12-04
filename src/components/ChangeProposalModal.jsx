@@ -78,6 +78,7 @@ function MiniCalendarPicker({ selectedDates, onToggleDate, initialDateKey }) {
 
 export default function ChangeProposalModal({
   dateKey,
+  dateKeys,
   currentCustody,
   parent1Name,
   parent2Name,
@@ -85,7 +86,7 @@ export default function ChangeProposalModal({
   onClose
 }) {
   const targetCustody = currentCustody === 'me' ? 'mom' : 'me';
-  const selectedDates = dateKey ? [dateKey] : [];
+  const selectedDates = dateKeys && dateKeys.length > 0 ? dateKeys : (dateKey ? [dateKey] : []);
   const [compensationType, setCompensationType] = useState('owed'); // 'owed' | 'swap'
   const [exchangeDates, setExchangeDates] = useState([]);
   const [reason, setReason] = useState('');
