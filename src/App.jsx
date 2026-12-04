@@ -232,6 +232,7 @@ export default function App() {
       await supabase.from('family_members').insert(member);
       setMembership(member);
       setCurrentUser(selectedRole);
+      setShowSettingsModal(true);
     }
   };
 

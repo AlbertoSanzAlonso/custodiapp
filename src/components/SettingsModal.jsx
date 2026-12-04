@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
 export const DEFAULT_SETTINGS = {
-  parent1Name: 'Alberto',
-  parent2Name: 'Anabel',
+  parent1Name: 'Progenitor 1',
+  parent2Name: 'Progenitor 2',
   weekdaySchedule: {
     1: 'mom',     // Lunes
     2: 'me',      // Martes
