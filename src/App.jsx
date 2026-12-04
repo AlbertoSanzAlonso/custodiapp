@@ -61,6 +61,7 @@ export default function App() {
   const [familyError, setFamilyError] = useState('');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const settingsKey = membership?.family_id ? `noapp_settings_${membership.family_id}` : 'noapp_settings_v1';
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
@@ -570,19 +571,31 @@ export default function App() {
   return (
     <div className="app-container">
       <header className="app-header">
-        <div className="header-actions">
+        <div className="header-top-mobile">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm mobile-menu-btn"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? '✕ Cerrar' : '☰ Menú'}
+          </button>
+          <img src="/logo.png" alt="CustodiApp" className="app-logo mobile-only-logo" />
+        </div>
+
+        <div className={`header-actions ${menuOpen ? 'open' : ''}`}>
           {isSupabaseConfigured && session ? (
             <>
               {membership && (
                 <>
                   <span className="user-label">Conectado: <strong>{membership.display_name}</strong></span>
-                  <button className="btn btn-primary btn-sm" onClick={() => setShowInviteModal(true)}>
-                    Invitar progenitor
+                  <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
+                    Invitar
                   </button>
                 </>
               )}
               <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
-                Cerrar sesión
+                Salir
               </button>
             </>
           ) : (
@@ -590,18 +603,18 @@ export default function App() {
               Modo local
             </span>
           )}
-          <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)} title="Configurar días, nombres, vacaciones y manutención">
+          <button className="btn btn-secondary btn-sm" onClick={() => { setShowSettingsModal(true); setMenuOpen(false); }} title="Configurar días, nombres, vacaciones y manutención">
             ⚙️ Condiciones
           </button>
           <button className="btn btn-secondary btn-sm" onClick={handleExportJson} title="Descargar copia de seguridad">
-            Exportar JSON
+            Exportar
           </button>
           <label className="btn btn-secondary btn-sm" title="Restaurar copia de seguridad">
-            Importar JSON
+            Importar
             <input type="file" accept=".json" hidden onChange={handleImportJson} />
           </label>
         </div>
-        <div className="header-title">
+        <div className="header-title desktop-only-logo">
           <img src="/logo.png" alt="CustodiApp" className="app-logo" />
         </div>
       </header>
