@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-export default function NoteModal({ dateKey, initialNote, onSave, onDelete, onClose }) {
+export default function NoteModal({ dateKey, initialNote, dayEvents = [], onSave, onDelete, onClose }) {
   const [text, setText] = useState(initialNote || '');
 
   useEffect(() => {
@@ -21,10 +21,29 @@ export default function NoteModal({ dateKey, initialNote, onSave, onDelete, onCl
     <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal-content">
         <div className="modal-header">
-          <h3>Nota del día</h3>
+          <h3>Eventos y nota del día</h3>
           <button className="btn-close" aria-label="Cerrar" onClick={onClose}>&times;</button>
         </div>
         <p className="modal-date">{formattedDate}</p>
+
+        {dayEvents.length > 0 && (
+          <div className="addons-box" style={{ marginBottom: '12px' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              Eventos del día ({dayEvents.length})
+            </span>
+            {dayEvents.map((ev) => (
+              <div key={ev.id} style={{ fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                <span>🎉 <strong>{ev.title}</strong>{ev.note ? ` — ${ev.note}` : ''}</span>
+                {ev.amount > 0 && (
+                  <span className={`status-pill ${ev.paid ? 'status-paid' : 'status-pending'}`}>
+                    {ev.amount.toFixed(2)} € · {ev.paid ? 'Pagado' : 'Pendiente'}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
         <textarea
           rows={4}
           value={text}

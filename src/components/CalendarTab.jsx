@@ -139,6 +139,7 @@ export function getAlternatingWeekendCustody(year, month, day, settings = DEFAUL
 
 export default function CalendarTab({
   days,
+  events = [],
   onUpdateDay,
   currentUser = 'me',
   changeRequests = [],
@@ -408,6 +409,7 @@ export default function CalendarTab({
       <NoteModal
         dateKey={editingNoteDate}
         initialNote={editingNoteDate ? days[editingNoteDate]?.note : ''}
+        dayEvents={editingNoteDate ? events.filter((ev) => ev.date === editingNoteDate) : []}
         onSave={(key, text) => {
           onUpdateDay(key, days[key]?.custody || null, text || null);
           setEditingNoteDate(null);

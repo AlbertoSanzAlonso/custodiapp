@@ -671,6 +671,7 @@ export default function App() {
       {activeTab === 'calendar' && (
         <CalendarTab
           days={data.days}
+          events={data.events || []}
           onUpdateDay={handleUpdateDay}
           currentUser={currentUser}
           changeRequests={data.changeRequests || []}
