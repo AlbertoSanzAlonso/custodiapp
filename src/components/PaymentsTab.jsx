@@ -1,0 +1,255 @@
+import { useState, useMemo } from 'react';
+
+function formatCurrency(num) {
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    currency: 'EUR'
+  }).format(num);
+}
+
+export default function PaymentsTab({ payments, onAddPayment, onToggleStatus, onDeletePayment }) {
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+  const [date, setDate] = useState(todayStr);
+  const [amount, setAmount] = useState('');
+  const [concept, setConcept] = useState('Manutención mensual');
+  const [status, setStatus] = useState('paid');
+  const [note, setNote] = useState('');
+
+  const [yearFilter, setYearFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const years = useMemo(() => {
+    const set = new Set(payments.map((p) => p.date.slice(0, 4)));
+    set.add(String(today.getFullYear()));
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [payments, today]);
+
+  const filteredPayments = useMemo(() => {
+    return [...payments]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .filter((p) => {
+        if (yearFilter !== 'all' && !p.date.startsWith(yearFilter)) return false;
+        if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+        return true;
+      });
+  }, [payments, yearFilter, statusFilter]);
+
+  const activeYear = yearFilter === 'all' ? String(today.getFullYear()) : yearFilter;
+
+  const stats = useMemo(() => {
+    let yearTotal = 0, yearCount = 0, pendingTotal = 0, pendingCount = 0;
+    payments.forEach((p) => {
+      if (p.date.startsWith(activeYear) && p.status === 'paid') {
+        yearTotal += p.amount;
+        yearCount++;
+      }
+      if (p.status === 'pending') {
+        pendingTotal += p.amount;
+        pendingCount++;
+      }
+    });
+    const paidSorted = payments
+      .filter((p) => p.status === 'paid')
+      .sort((a, b) => b.date.localeCompare(a.date));
+    return {
+      yearTotal,
+      yearCount,
+      pendingTotal,
+      pendingCount,
+      lastPaid: paidSorted[0] || null
+    };
+  }, [payments, activeYear]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const num = parseFloat(amount);
+    if (!date || isNaN(num) || num < 0) return;
+
+    onAddPayment({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      date,
+      amount: num,
+      concept,
+      status,
+      note: note.trim()
+    });
+    setAmount('');
+    setNote('');
+  };
+
+  const handleExportCsv = () => {
+    if (payments.length === 0) {
+      alert('No hay pagos para exportar.');
+      return;
+    }
+    const headers = ['Fecha', 'Concepto', 'Importe', 'Estado', 'Nota'];
+    const rows = [...payments]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map((p) => [
+        p.date,
+        `"${(p.concept || '').replace(/"/g, '""')}"`,
+        p.amount.toFixed(2),
+        p.status === 'paid' ? 'Pagado' : 'Pendiente',
+        `"${(p.note || '').replace(/"/g, '""')}"`
+      ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pagos-manutencion.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <main>
+      <section className="stats-grid">
+        <div className="stat-card">
+          <span className="stat-label">Total Pagado ({activeYear})</span>
+          <span className="stat-value">{formatCurrency(stats.yearTotal)}</span>
+          <span className="stat-sub">
+            {stats.yearCount} pago{stats.yearCount === 1 ? '' : 's'}
+          </span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Pendiente</span>
+          <span className="stat-value text-warning">{formatCurrency(stats.pendingTotal)}</span>
+          <span className="stat-sub">
+            {stats.pendingCount} pendiente{stats.pendingCount === 1 ? '' : 's'}
+          </span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Último Pago</span>
+          <span className="stat-value">
+            {stats.lastPaid ? formatCurrency(stats.lastPaid.amount) : '—'}
+          </span>
+          <span className="stat-sub">
+            {stats.lastPaid
+              ? `${stats.lastPaid.date.split('-').reverse().join('/')} · ${stats.lastPaid.concept}`
+              : 'Sin registros'}
+          </span>
+        </div>
+      </section>
+
+      <section className="payment-form-card">
+        <h3>Registrar Pago</h3>
+        <form className="payment-form" onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="pay-date">Fecha</label>
+            <input id="pay-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+          </div>
+          <div className="form-group">
+            <label htmlFor="pay-amount">Importe (€)</label>
+            <input
+              id="pay-amount"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="250.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="pay-concept">Concepto</label>
+            <select id="pay-concept" value={concept} onChange={(e) => setConcept(e.target.value)}>
+              <option value="Manutención mensual">Manutención mensual</option>
+              <option value="Gastos extraordinarios">Gastos extraordinarios</option>
+              <option value="Colegio / Actividades">Colegio / Actividades</option>
+              <option value="Salud / Ropa">Salud / Ropa</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="pay-status">Estado</label>
+            <select id="pay-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="paid">Pagado</option>
+              <option value="pending">Pendiente</option>
+            </select>
+          </div>
+          <div className="form-group form-group-wide">
+            <label htmlFor="pay-note">Nota / Método (opcional)</label>
+            <input
+              id="pay-note"
+              type="text"
+              placeholder="Ej. Transferencia, Bizum, Mes de diciembre..."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary">Guardar Pago</button>
+          </div>
+        </form>
+      </section>
+
+      <section className="payments-list-card">
+        <div className="list-header">
+          <h3>Historial de Pagos</h3>
+          <div className="list-filters">
+            <select value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
+              <option value="all">Todos los años</option>
+              {years.map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="all">Todos los estados</option>
+              <option value="paid">Pagados</option>
+              <option value="pending">Pendientes</option>
+            </select>
+            <button className="btn btn-secondary btn-sm" onClick={handleExportCsv}>
+              Exportar CSV
+            </button>
+          </div>
+        </div>
+
+        <div className="table-responsive">
+          <table className="payments-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Concepto</th>
+                <th>Nota</th>
+                <th>Importe</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredPayments.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.date.split('-').reverse().join('/')}</td>
+                  <td>{p.concept}</td>
+                  <td>{p.note || '—'}</td>
+                  <td style={{ fontWeight: 600 }}>{formatCurrency(p.amount)}</td>
+                  <td>
+                    <span
+                      className={`status-pill ${p.status === 'paid' ? 'status-paid' : 'status-pending'}`}
+                      title="Haz clic para cambiar estado"
+                      onClick={() => onToggleStatus(p.id)}
+                    >
+                      {p.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                    </span>
+                  </td>
+                  <td>
+                    <button className="btn btn-danger btn-sm" onClick={() => onDeletePayment(p.id)}>
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filteredPayments.length === 0 && (
+            <p className="empty-state">No hay pagos registrados todavía.</p>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
