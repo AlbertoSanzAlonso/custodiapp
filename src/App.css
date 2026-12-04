@@ -259,12 +259,13 @@ body {
 .month-nav {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .month-nav h2 {
   font-size: 1.15rem;
-  min-width: 165px;
+  min-width: 145px;
   text-align: center;
   text-transform: capitalize;
 }
@@ -687,17 +688,76 @@ body {
   gap: 8px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  body {
+    padding: 12px 8px 36px;
+  }
+  .calendar-toolbar {
+    padding: 10px;
+    justify-content: center;
+  }
+  .month-nav {
+    justify-content: center;
+    width: 100%;
+  }
+  .brush-selector {
+    justify-content: center;
+    width: 100%;
+  }
   .day-cell {
-    min-height: 64px;
+    min-height: 66px;
+    min-width: 0;
+    overflow: hidden;
     padding: 4px;
   }
-  .day-badge {
-    font-size: 0.62rem;
+  .day-cell.is-school .day-main {
+    padding: 4px;
+  }
+  .day-badge,
+  .holiday-tag,
+  .vacation-tag {
+    font-size: 0.6rem;
     padding: 1px 4px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .school-half {
+    font-size: 0.6rem;
+    padding: 2px 0;
   }
   .form-group-wide {
     grid-column: span 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-title h1 {
+    font-size: 1.35rem;
+  }
+  .day-cell {
+    min-height: 54px;
+    padding: 2px;
+  }
+  .day-cell.is-school .day-main {
+    padding: 2px;
+  }
+  .day-number {
+    font-size: 0.74rem;
+  }
+  .note-btn {
+    font-size: 0.72rem;
+    padding: 0 2px;
+  }
+  .day-badge,
+  .holiday-tag,
+  .vacation-tag {
+    font-size: 0.54rem;
+    padding: 1px 3px;
+  }
+  .school-half {
+    font-size: 0.55rem;
   }
 }
 
