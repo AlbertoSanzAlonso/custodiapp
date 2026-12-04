@@ -824,6 +824,68 @@ export default function App() {
                 })}
               </div>
             )}
+
+            {(() => {
+              const pendingPayments = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver);
+              const todayIso = new Date().toISOString().slice(0, 10);
+              const upcomingEvents = (data.events || [])
+                .filter((ev) => ev.date >= todayIso)
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(0, 5);
+
+              return (
+                <>
+                  {pendingPayments.length > 0 && (
+                    <div style={{ marginTop: '14px' }}>
+                      <h4 className="settings-section-title">Pagos pendientes ({pendingPayments.length})</h4>
+                      <div className="change-requests-list" style={{ marginTop: '8px' }}>
+                        {pendingPayments.map((p) => (
+                          <div key={p.id} className="change-request-item">
+                            <div className="change-request-info">
+                              <strong>{p.concept}</strong> ({Number(p.amount).toFixed(2)} €)
+                              <span className="change-request-meta">
+                                Fecha: {p.date.split('-').reverse().join('/')} · {p.status === 'pending' ? 'Pago pendiente' : 'Pendiente de confirmar visto'}
+                              </span>
+                            </div>
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => { setShowRequestsModal(false); setActiveTab('payments'); }}
+                            >
+                              Ir a Pagos
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {upcomingEvents.length > 0 && (
+                    <div style={{ marginTop: '14px' }}>
+                      <h4 className="settings-section-title">Próximos cumpleaños y eventos ({upcomingEvents.length})</h4>
+                      <div className="change-requests-list" style={{ marginTop: '8px' }}>
+                        {upcomingEvents.map((ev) => (
+                          <div key={ev.id} className="change-request-item" style={{ background: '#f8fafc', borderColor: 'var(--border)' }}>
+                            <div className="change-request-info">
+                              <strong>{ev.title}</strong>
+                              <span className="change-request-meta">
+                                Fecha: {ev.date.split('-').reverse().join('/')}
+                                {ev.amount > 0 ? ` · ${Number(ev.amount).toFixed(2)} € (${ev.paid ? 'Pagado' : 'Pendiente'})` : ''}
+                              </span>
+                            </div>
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => { setShowRequestsModal(false); setActiveTab('events'); }}
+                            >
+                              Ver Eventos
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
