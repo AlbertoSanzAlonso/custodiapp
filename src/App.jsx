@@ -396,20 +396,27 @@ export default function App() {
         const nextDays = { ...prev.days };
         const existing = nextDays[target.dateKey] || {};
         if (!target.targetCustody && !existing.note) {
-          delete nextDays[target.dateKey];
+          nextDays[target.dateKey] = { modified: true, changeId: target.id };
         } else {
           nextDays[target.dateKey] = {
             ...existing,
+            modified: true,
+            changeId: target.id,
             ...(target.targetCustody ? { custody: target.targetCustody } : {})
           };
           if (!target.targetCustody) delete nextDays[target.dateKey].custody;
         }
 
-        // Si es intercambio directo, asignar el día intercambiado al otro progenitor
+        // Si es intercambio directo, asignar el día intercambiado al otro progenitor y marcarlo como parte del mismo cambio
         if (target.compensationType === 'swap' && target.exchangeDate) {
           const swapOwner = target.targetCustody === 'me' ? 'mom' : 'me';
           const exExisting = nextDays[target.exchangeDate] || {};
-          nextDays[target.exchangeDate] = { ...exExisting, custody: swapOwner };
+          nextDays[target.exchangeDate] = {
+            ...exExisting,
+            custody: swapOwner,
+            modified: true,
+            changeId: target.id
+          };
         }
 
         const historyEntry = {
@@ -732,6 +739,8 @@ export default function App() {
       {activeTab === 'events' && (
         <EventsTab
           events={data.events || []}
+          changeHistory={data.changeHistory || []}
+          payments={data.payments || []}
           settings={settings}
           currentUser={currentUser}
           parent1Name={settings.parent1Name}

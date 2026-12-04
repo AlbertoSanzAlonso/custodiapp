@@ -10,6 +10,8 @@ function formatCurrency(num) {
 
 export default function EventsTab({
   events,
+  changeHistory = [],
+  payments = [],
   settings,
   currentUser = 'me',
   parent1Name = 'Progenitor 1',
@@ -329,6 +331,73 @@ export default function EventsTab({
             <p className="empty-state">No hay eventos agendados todavía.</p>
           )}
         </div>
+      </section>
+
+      <section className="payments-list-card" style={{ marginTop: '20px' }}>
+        <h3>Historial y resumen de la app</h3>
+        <div className="summary-grid" style={{ marginBottom: '16px' }}>
+          <div className="summary-card">
+            <span className="summary-label">Cambios de días</span>
+            <strong>{changeHistory.length}</strong>
+          </div>
+          <div className="summary-card">
+            <span className="summary-label">Días pendientes de devolver</span>
+            <strong>{changeHistory.filter((h) => h.compensationType === 'owed' && !h.returned).length}</strong>
+          </div>
+          <div className="summary-card">
+            <span className="summary-label">Pagos registrados</span>
+            <strong>{payments.length}</strong>
+          </div>
+          <div className="summary-card">
+            <span className="summary-label">Eventos / Excursiones</span>
+            <strong>{events.length}</strong>
+          </div>
+        </div>
+
+        {changeHistory.length > 0 && (
+          <div style={{ marginBottom: '16px' }}>
+            <h4 style={{ marginBottom: '8px' }}>Cambios de días</h4>
+            <div className="change-requests-list">
+              {changeHistory.map((h) => {
+                const [y, m, d] = h.dateKey.split('-');
+                const targetLabel = h.targetCustody === 'me' ? parent1Name : h.targetCustody === 'mom' ? parent2Name : 'Sin asignar';
+                const swapText = h.compensationType === 'swap' && h.exchangeDate
+                  ? `Intercambiado por ${h.exchangeDate.split('-').reverse().join('/')}`
+                  : h.returned
+                    ? 'Devuelto ✅'
+                    : 'A devolver ⏳';
+                return (
+                  <div key={h.id} className="change-request-item" style={{ background: '#f8fafc', borderColor: 'var(--border)' }}>
+                    <div className="change-request-info">
+                      <strong>{`${d}/${m}/${y}`}</strong> → Pasó a <strong>{targetLabel}</strong>
+                      <span className="change-request-meta">
+                        {swapText}{h.reason ? ` · Motivo: ${h.reason}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {payments.length > 0 && (
+          <div>
+            <h4 style={{ marginBottom: '8px' }}>Últimos pagos</h4>
+            <div className="change-requests-list">
+              {payments.slice(0, 5).map((p) => (
+                <div key={p.id} className="change-request-item" style={{ background: '#f8fafc', borderColor: 'var(--border)' }}>
+                  <div className="change-request-info">
+                    <strong>{p.concept || 'Pago'}</strong> · {formatCurrency(Number(p.amount) || 0)}
+                    <span className="change-request-meta">
+                      {p.date ? p.date.split('-').reverse().join('/') : ''} · {p.confirmedByReceiver ? 'Confirmado ✅' : 'Pendiente ⏳'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     </main>
   );

@@ -338,13 +338,14 @@ export default function CalendarTab({
             const vacation = getVacationInfo(viewYear, viewMonth, day, settings);
             const custody = vacation ? vacation.owner : (dayData.custody ?? getAlternatingWeekendCustody(viewYear, viewMonth, day, settings));
             const note = dayData.note || '';
+            const isModified = Boolean(dayData.modified) || changeHistory.some((h) => h.dateKey === dateKey || h.exchangeDate === dateKey);
             const dow = new Date(dateUtc).getUTCDay();
             const isSchoolDay = dow >= 1 && dow <= 5 && !isHoliday && !vacation;
 
             return (
               <div
                 key={dateKey}
-                className={`day-cell ${dateKey === todayKey ? 'today' : ''} ${custody ? `state-${custody}` : ''} ${isHoliday ? 'is-holiday' : ''} ${isSchoolDay ? 'is-school' : ''} ${selectedDates.includes(dateKey) ? 'selected' : ''}`}
+                className={`day-cell ${dateKey === todayKey ? 'today' : ''} ${custody ? `state-${custody}` : ''} ${isHoliday ? 'is-holiday' : ''} ${isSchoolDay ? 'is-school' : ''} ${isModified ? 'is-modified' : ''} ${selectedDates.includes(dateKey) ? 'selected' : ''}`}
                 onClick={() => handleDayClick(dateKey)}
               >
                 <div className="day-main">
@@ -363,6 +364,7 @@ export default function CalendarTab({
                   </div>
                   <div className="day-badges">
                     {custody && <span className="day-badge">{CUSTODY_LABELS[custody]}</span>}
+                    {isModified && <span className="modified-tag">Modificado</span>}
                     {isHoliday && <span className="holiday-tag">Festivo</span>}
                     {vacation && !isHoliday && <span className="vacation-tag">Vacaciones</span>}
                   </div>
