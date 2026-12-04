@@ -46,6 +46,7 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
   const [yearFilter, setYearFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [childFilter, setChildFilter] = useState('all');
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const years = useMemo(() => {
     const set = new Set(payments.map((p) => p.date.slice(0, 4)));
@@ -224,7 +225,17 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
       </section>
 
       <section className="payment-form-card">
-        <h3>Registrar Pago</h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isFormOpen ? '12px' : 0 }}>
+          <h3 style={{ margin: 0 }}>Registrar Pago</h3>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setIsFormOpen((v) => !v)}
+          >
+            {isFormOpen ? 'Ocultar' : '+ Nuevo pago'}
+          </button>
+        </div>
+        {isFormOpen && (
         <form className="payment-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="pay-date">Fecha</label>
@@ -391,6 +402,7 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
             <button type="submit" className="btn btn-primary">Guardar Pago</button>
           </div>
         </form>
+        )}
       </section>
 
       <section className="payments-list-card">

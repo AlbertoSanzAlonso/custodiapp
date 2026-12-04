@@ -33,6 +33,7 @@ export default function EventsTab({
   const [reminder, setReminder] = useState('1_day_before');
   const [addToCalendar, setAddToCalendar] = useState(true);
   const [filterPaid, setFilterPaid] = useState('all');
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const REMINDER_LABELS = {
     '1_day_before': 'El día antes',
@@ -143,7 +144,17 @@ export default function EventsTab({
       </section>
 
       <section className="payment-form-card">
-        <h3>Agendar Evento</h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isFormOpen ? '12px' : 0 }}>
+          <h3 style={{ margin: 0 }}>Agendar Evento</h3>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setIsFormOpen((v) => !v)}
+          >
+            {isFormOpen ? 'Ocultar' : '+ Nuevo evento'}
+          </button>
+        </div>
+        {isFormOpen && (
         <form className="payment-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="ev-date">Fecha</label>
@@ -226,6 +237,7 @@ export default function EventsTab({
             <button type="submit" className="btn btn-primary">Guardar Evento</button>
           </div>
         </form>
+        )}
       </section>
 
       <section className="payments-list-card">
