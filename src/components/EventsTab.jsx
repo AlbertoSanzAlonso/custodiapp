@@ -24,7 +24,17 @@ export default function EventsTab({
   const [amount, setAmount] = useState('');
   const [paid, setPaid] = useState(false);
   const [note, setNote] = useState('');
+  const [reminder, setReminder] = useState('1_day_before');
+  const [addToCalendar, setAddToCalendar] = useState(true);
   const [filterPaid, setFilterPaid] = useState('all');
+
+  const REMINDER_LABELS = {
+    '1_day_before': 'El día antes',
+    'same_day': 'El mismo día',
+    '2_days_before': '2 días antes',
+    '1_week_before': '1 semana antes',
+    'none': 'Sin aviso'
+  };
 
   const PAYER_LABELS = {
     both: 'Ambos (50/50)',
@@ -49,6 +59,12 @@ export default function EventsTab({
       .reduce((acc, ev) => acc + ev.amount, 0);
   }, [events]);
 
+  const getGoogleCalendarUrl = (evDate, evTitle, evNote) => {
+    const cleanDate = evDate.replace(/-/g, '');
+    const details = evNote ? `${evNote} (CustodiApp)` : 'Evento agendado en CustodiApp';
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(evTitle)}&dates=${cleanDate}/${cleanDate}&details=${encodeURIComponent(details)}`;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!date || !title.trim()) return;
@@ -61,8 +77,14 @@ export default function EventsTab({
       payer,
       amount: numAmount,
       paid: numAmount === 0 ? true : paid,
+      reminder,
       note: note.trim()
     });
+
+    if (addToCalendar) {
+      window.open(getGoogleCalendarUrl(date, title.trim(), note.trim()), '_blank', 'noopener,noreferrer');
+    }
+
     setTitle('');
     setAmount('');
     setNote('');
@@ -134,6 +156,16 @@ export default function EventsTab({
               </div>
             </>
           )}
+          <div className="form-group">
+            <label htmlFor="ev-reminder">Avisar</label>
+            <select id="ev-reminder" value={reminder} onChange={(e) => setReminder(e.target.value)}>
+              <option value="1_day_before">El día antes</option>
+              <option value="same_day">El mismo día</option>
+              <option value="2_days_before">2 días antes</option>
+              <option value="1_week_before">1 semana antes</option>
+              <option value="none">Sin aviso</option>
+            </select>
+          </div>
           <div className="form-group form-group-wide">
             <label htmlFor="ev-note">Nota (opcional)</label>
             <input
@@ -143,6 +175,16 @@ export default function EventsTab({
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
+          </div>
+          <div className="form-group">
+            <label className="checkbox-row" style={{ marginTop: 0 }}>
+              <input
+                type="checkbox"
+                checked={addToCalendar}
+                onChange={(e) => setAddToCalendar(e.target.checked)}
+              />
+              <span>Añadir a Google Calendar</span>
+            </label>
           </div>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary">Guardar Evento</button>
@@ -180,6 +222,11 @@ export default function EventsTab({
                   <td>{ev.date.split('-').reverse().join('/')}</td>
                   <td>
                     <strong>{ev.title}</strong>
+                    {ev.reminder && ev.reminder !== 'none' && (
+                      <div style={{ fontSize: '0.74rem', color: 'var(--primary)' }}>
+                        Aviso: {REMINDER_LABELS[ev.reminder] || ev.reminder}
+                      </div>
+                    )}
                     {ev.note && <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{ev.note}</div>}
                   </td>
                   <td>{PAYER_LABELS[ev.payer] || ev.payer}</td>
@@ -198,9 +245,19 @@ export default function EventsTab({
                     )}
                   </td>
                   <td>
-                    <button className="btn btn-danger btn-sm" onClick={() => onDeleteEvent(ev.id)}>
-                      Eliminar
-                    </button>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <a
+                        className="btn btn-secondary btn-sm"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href={getGoogleCalendarUrl(ev.date, ev.title, ev.note)}
+                      >
+                        Calendar
+                      </a>
+                      <button className="btn btn-danger btn-sm" onClick={() => onDeleteEvent(ev.id)}>
+                        Eliminar
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
