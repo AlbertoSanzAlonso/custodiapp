@@ -664,13 +664,6 @@ export default function App() {
           <button className="btn btn-secondary btn-sm" onClick={() => { setShowSettingsModal(true); setMenuOpen(false); }} title="Configurar días, nombres, vacaciones y manutención">
             ⚙️ Condiciones
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={handleExportJson} title="Descargar copia de seguridad">
-            Exportar
-          </button>
-          <label className="btn btn-secondary btn-sm" title="Restaurar copia de seguridad">
-            Importar
-            <input type="file" accept=".json" hidden onChange={handleImportJson} />
-          </label>
         </div>
         <div className="header-title desktop-only-logo">
           <img src="/logo.png" alt="CustodiApp" className="app-logo" />
