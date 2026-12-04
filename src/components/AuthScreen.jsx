@@ -132,6 +132,10 @@ export default function AuthScreen({ inviteToken }) {
         >
           {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
         </button>
+
+        <p style={{ marginTop: '18px', fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+          Por <strong>asanzdev</strong>
+        </p>
       </div>
     </div>
   );
