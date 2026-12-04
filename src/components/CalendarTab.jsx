@@ -163,6 +163,12 @@ export default function CalendarTab({
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
+  const [showBalanceModal, setShowBalanceModal] = useState(false);
+
+  const owedEntries = changeHistory.filter((h) => h.compensationType === 'owed' && !h.returned);
+  const owedToUs = owedEntries.filter((h) => h.targetCustody !== currentUser).length;
+  const weOwe = owedEntries.filter((h) => h.targetCustody === currentUser).length;
+  const netBalance = owedToUs - weOwe;
   const [selectedDates, setSelectedDates] = useState([]);
   const [showStatsMobile, setShowStatsMobile] = useState(false);
   const [editingNoteDate, setEditingNoteDate] = useState(null);
@@ -259,6 +265,27 @@ export default function CalendarTab({
           <span className="stat-value">{yearMe} / {yearMom}</span>
           <span className="stat-sub">
             {yearTotal ? `${yearMePct}% ${CUSTODY_LABELS.me} (${yearShared} comp.)` : 'Sin días registrados'}
+          </span>
+        </div>
+        <div
+          className="stat-card"
+          style={{ cursor: 'pointer' }}
+          onClick={() => setShowBalanceModal(true)}
+          title="Pulsa para ver el detalle de días pendientes"
+        >
+          <span className="stat-label">Balance de días</span>
+          <span
+            className="stat-value"
+            style={{ color: netBalance > 0 ? '#10b981' : netBalance < 0 ? '#ef4444' : 'inherit' }}
+          >
+            {netBalance > 0 ? `+${netBalance}` : netBalance}
+          </span>
+          <span className="stat-sub">
+            {netBalance > 0
+              ? `Te deben ${netBalance} día${netBalance === 1 ? '' : 's'} · Ver`
+              : netBalance < 0
+                ? `Debes ${Math.abs(netBalance)} día${Math.abs(netBalance) === 1 ? '' : 's'} · Ver`
+                : 'Al día · Ver detalle'}
           </span>
         </div>
       </section>
@@ -497,6 +524,63 @@ export default function CalendarTab({
           onSubmit={(payload) => onProposeChange && onProposeChange(payload)}
           onClose={() => setProposingDate(null)}
         />
+      )}
+      {showBalanceModal && (
+        <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setShowBalanceModal(false)}>
+          <div className="modal-content">
+            <div className="modal-header">
+              <h3>⚖️ Detalle de días pendientes</h3>
+              <button className="btn-close" aria-label="Cerrar" onClick={() => setShowBalanceModal(false)}>&times;</button>
+            </div>
+            <p className="modal-date">
+              Te deben: <strong style={{ color: '#10b981' }}>{owedToUs}</strong> · Debes: <strong style={{ color: '#ef4444' }}>{weOwe}</strong>
+            </p>
+            {owedEntries.length === 0 ? (
+              <p className="empty-msg">No hay días pendientes de devolver. ¡Todo al día!</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '320px', overflowY: 'auto' }}>
+                {owedEntries.map((h) => {
+                  const owesUs = h.targetCustody !== currentUser;
+                  const formatted = h.dateKey ? h.dateKey.split('-').reverse().join('/') : '';
+                  return (
+                    <div
+                      key={h.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        borderLeft: `4px solid ${owesUs ? '#10b981' : '#ef4444'}`,
+                        background: 'var(--bg-body, #f8fafc)'
+                      }}
+                    >
+                      <div style={{ fontSize: '0.86rem' }}>
+                        <strong>{formatted}</strong> ·{' '}
+                        <span style={{ color: owesUs ? '#10b981' : '#ef4444', fontWeight: 600 }}>
+                          {owesUs ? 'Te deben 1 día' : 'Debes 1 día'}
+                        </span>
+                        {h.reason && <div style={{ opacity: 0.75, fontSize: '0.8rem' }}>Motivo: {h.reason}</div>}
+                      </div>
+                      {onMarkReturned && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => onMarkReturned(h.id)}
+                        >
+                          Devuelto
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="modal-footer" style={{ marginTop: '12px' }}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowBalanceModal(false)}>Cerrar</button>
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );
