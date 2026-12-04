@@ -69,6 +69,30 @@ export default function EventsTab({
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(evTitle)}&dates=${cleanDate}/${cleanDate}&details=${encodeURIComponent(details)}`;
   };
 
+  const downloadIcsEvent = (evDate, evTitle, evNote) => {
+    const cleanDate = evDate.replace(/-/g, '');
+    const desc = (evNote ? `${evNote} (CustodiApp)` : 'Evento agendado en CustodiApp').replace(/\n/g, '\\n');
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//CustodiApp//ES',
+      'BEGIN:VEVENT',
+      `DTSTART;VALUE=DATE:${cleanDate}`,
+      `DTEND;VALUE=DATE:${cleanDate}`,
+      `SUMMARY:${evTitle}`,
+      `DESCRIPTION:${desc}`,
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${evTitle.toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!date || !title.trim()) return;
@@ -282,8 +306,16 @@ export default function EventsTab({
                         rel="noopener noreferrer"
                         href={getGoogleCalendarUrl(ev.date, ev.title, ev.note)}
                       >
-                        Calendar
+                        Google Cal
                       </a>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        title="Compatible con iPhone, iPad, Mac y Outlook"
+                        onClick={() => downloadIcsEvent(ev.date, ev.title, ev.note)}
+                      >
+                        iPhone (.ics)
+                      </button>
                       <button className="btn btn-danger btn-sm" onClick={() => onDeleteEvent(ev.id)}>
                         Eliminar
                       </button>
