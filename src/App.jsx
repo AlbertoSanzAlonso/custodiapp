@@ -98,7 +98,6 @@ export default function App() {
   }, [pendingSettings, pendingSettingsKey]);
 
   const handleProposeSettings = (newSettings) => {
-    setSettings(newSettings);
     setPendingSettings({
       settings: newSettings,
       proposedBy: currentUser,
