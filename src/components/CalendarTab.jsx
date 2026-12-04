@@ -147,6 +147,7 @@ export default function CalendarTab({
   onApproveChange,
   onRejectChange,
   onMarkReturned,
+  onGoToTab,
   settings = DEFAULT_SETTINGS
 }) {
   const CUSTODY_LABELS = {
@@ -158,7 +159,7 @@ export default function CalendarTab({
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
-  const [activeBrush, setActiveBrush] = useState('cycle');
+  const [selectedDates, setSelectedDates] = useState([]);
   const [editingNoteDate, setEditingNoteDate] = useState(null);
   const [proposingDate, setProposingDate] = useState(null);
 
@@ -196,8 +197,10 @@ export default function CalendarTab({
   const yearTotal = yearMe + yearMom + yearShared;
   const yearMePct = yearTotal ? Math.round(((yearMe + yearShared * 0.5) / yearTotal) * 100) : 0;
 
-  const handleDayClick = (dateKey, currentCustody) => {
-    setProposingDate({ dateKey, currentCustody });
+  const handleDayClick = (dateKey) => {
+    setSelectedDates((prev) =>
+      prev.includes(dateKey) ? prev.filter((d) => d !== dateKey) : [...prev, dateKey]
+    );
   };
 
   const handlePrevMonth = () => {
@@ -271,25 +274,32 @@ export default function CalendarTab({
           </button>
         </div>
 
-        <div className="brush-selector" role="group" aria-label="Modo de asignación">
-          <span className="brush-title">Asignar:</span>
-          {[
-            { id: 'cycle', label: 'Rotar' },
-            { id: 'me', label: CUSTODY_LABELS.me, dot: 'dot-me' },
-            { id: 'mom', label: CUSTODY_LABELS.mom, dot: 'dot-mom' },
-            { id: 'shared', label: 'Compartido', dot: 'dot-shared' },
-            { id: 'none', label: 'Borrar' }
-          ].map((b) => (
+        {selectedDates.length > 0 && (
+          <div className="brush-selector" role="group" aria-label="Acciones para días seleccionados">
+            <span className="brush-title">
+              <strong>{selectedDates.length}</strong> {selectedDates.length === 1 ? 'día' : 'días'}:
+            </span>
             <button
-              key={b.id}
-              className={`brush-btn ${activeBrush === b.id ? 'active' : ''}`}
-              onClick={() => setActiveBrush(b.id)}
+              className="btn btn-primary btn-sm"
+              onClick={() => setProposingDate({ dateKey: selectedDates[0], currentCustody: days[selectedDates[0]]?.custody || null })}
             >
-              {b.dot && <span className={`dot ${b.dot}`} />}
-              {b.label}
+              Pedir cambio
             </button>
-          ))}
-        </div>
+            {onGoToTab && (
+              <>
+                <button className="btn btn-secondary btn-sm" onClick={() => onGoToTab('events')}>
+                  + Evento / Actividad
+                </button>
+                <button className="btn btn-secondary btn-sm" onClick={() => onGoToTab('payments')}>
+                  + Pago
+                </button>
+              </>
+            )}
+            <button className="btn btn-secondary btn-sm" onClick={() => setSelectedDates([])}>
+              Limpiar
+            </button>
+          </div>
+        )}
       </section>
 
       {changeRequests.length > 0 && (
@@ -351,8 +361,8 @@ export default function CalendarTab({
             return (
               <div
                 key={dateKey}
-                className={`day-cell ${dateKey === todayKey ? 'today' : ''} ${custody ? `state-${custody}` : ''} ${isHoliday ? 'is-holiday' : ''} ${isSchoolDay ? 'is-school' : ''}`}
-                onClick={() => handleDayClick(dateKey, custody)}
+                className={`day-cell ${dateKey === todayKey ? 'today' : ''} ${custody ? `state-${custody}` : ''} ${isHoliday ? 'is-holiday' : ''} ${isSchoolDay ? 'is-school' : ''} ${selectedDates.includes(dateKey) ? 'selected' : ''}`}
+                onClick={() => handleDayClick(dateKey)}
               >
                 <div className="day-main">
                   <div className="day-header">

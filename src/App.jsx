@@ -666,6 +666,7 @@ export default function App() {
           onApproveChange={handleApproveChange}
           onRejectChange={handleRejectChange}
           onMarkReturned={handleMarkReturned}
+          onGoToTab={setActiveTab}
           settings={settings}
         />
       )}

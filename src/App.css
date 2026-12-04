@@ -1026,3 +1026,9 @@ body {
   display: block;
   margin: 0 auto 10px;
 }
+
+.day-cell.selected {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background-color: #dbeafe !important;
+}
