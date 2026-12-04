@@ -170,7 +170,7 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
                     href={(() => {
                       const digits = phone.replace(/\D/g, '');
                       const fullPhone = digits.length === 9 ? `34${digits}` : digits;
-                      return `https://wa.me/${fullPhone}?text=${encodeURIComponent(`Hola, te comparto desde CustodiApp este enlace para unirte a nuestro calendario familiar y gestionar días, eventos y pagos:\n${inviteLink}`)}`;
+                      return `https://wa.me/${fullPhone}?text=${encodeURIComponent(`👋 ¡Hola! Estoy usando *CustodiApp* para organizar de forma clara y sencilla nuestro calendario, eventos y pagos.\n\n✨ Te invito a unirte a nuestro espacio familiar desde este enlace:\n${inviteLink}\n\n¡Así lo tendremos todo al día juntos! 📅💙`)}`;
                     })()}
                   >
                     Enviar

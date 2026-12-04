@@ -39,7 +39,7 @@ export default function ChangeProposalModal({
     });
 
     const targetName = targetCustody === 'me' ? parent1Name : targetCustody === 'mom' ? parent2Name : 'Compartido';
-    const msg = `Hola, he solicitado un cambio en CustodiApp para el ${d}/${m}/${y} (pasar a ${targetName})${reason.trim() ? `. Motivo: ${reason.trim()}` : ''}. Entra en la app para validarlo:\n${window.location.origin}`;
+    const msg = `👋 ¡Hola! Te he enviado una propuesta de cambio en *CustodiApp* para el *${d}/${m}/${y}* (pasar a *${targetName}*)${reason.trim() ? `\n📝 Motivo: ${reason.trim()}` : ''}.\n\nCuando puedas, échale un vistazo aquí para validarlo:\n${window.location.origin} 📅✨`;
 
     if (notifyVia === 'whatsapp') {
       const digits = phone.replace(/\D/g, '');
