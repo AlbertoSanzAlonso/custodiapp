@@ -77,6 +77,47 @@ export default function App() {
     localStorage.setItem(settingsKey, JSON.stringify(settings));
   }, [settings, settingsKey]);
 
+  const pendingSettingsKey = membership?.family_id ? `noapp_pending_settings_${membership.family_id}` : 'noapp_pending_settings_v1';
+  const [pendingSettings, setPendingSettings] = useState(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(pendingSettingsKey);
+      setPendingSettings(saved ? JSON.parse(saved) : null);
+    } catch {
+      setPendingSettings(null);
+    }
+  }, [pendingSettingsKey]);
+
+  useEffect(() => {
+    if (pendingSettings) {
+      localStorage.setItem(pendingSettingsKey, JSON.stringify(pendingSettings));
+    } else {
+      localStorage.removeItem(pendingSettingsKey);
+    }
+  }, [pendingSettings, pendingSettingsKey]);
+
+  const handleProposeSettings = (newSettings) => {
+    setSettings(newSettings);
+    setPendingSettings({
+      settings: newSettings,
+      proposedBy: currentUser,
+      approvals: { me: currentUser === 'me', mom: currentUser === 'mom' },
+      createdAt: new Date().toISOString()
+    });
+  };
+
+  const handleApproveSettings = () => {
+    if (!pendingSettings) return;
+    const nextApprovals = { ...pendingSettings.approvals, [currentUser]: true };
+    if (nextApprovals.me && nextApprovals.mom) {
+      setSettings(pendingSettings.settings);
+      setPendingSettings(null);
+    } else {
+      setPendingSettings({ ...pendingSettings, approvals: nextApprovals });
+    }
+  };
+
   const inviteToken = new URLSearchParams(window.location.search).get('invite');
 
   useEffect(() => {
@@ -561,6 +602,38 @@ export default function App() {
         </div>
       </header>
 
+      {pendingSettings && (
+        <section className="change-requests-card" style={{ marginBottom: '16px' }}>
+          <h3>Propuesta de condiciones iniciales pendiente</h3>
+          <div className="change-request-item">
+            <div className="change-request-info">
+              <span>
+                Propuesto por <strong>{pendingSettings.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name}</strong>
+              </span>
+              <span className="change-request-meta">
+                {settings.parent1Name}: {pendingSettings.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {pendingSettings.approvals?.mom ? '✅' : '⏳'}
+              </span>
+            </div>
+            <div className="change-request-actions">
+              {!pendingSettings.approvals?.[currentUser] && (
+                <button className="btn btn-primary btn-sm" onClick={handleApproveSettings}>
+                  Validar condiciones
+                </button>
+              )}
+              <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)}>
+                Contrapropuesta
+              </button>
+              <a
+                className="btn btn-secondary btn-sm"
+                href={`mailto:?subject=${encodeURIComponent('CustodiApp: Validación de condiciones')}&body=${encodeURIComponent(`Hola,\n\nHe enviado una propuesta de condiciones en CustodiApp. Entra en la app para validarla o hacer una contrapropuesta:\n${window.location.origin}`)}`}
+              >
+                Avisar por correo
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
+
       <nav className="tabs">
         <button
           className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
@@ -640,7 +713,7 @@ export default function App() {
       {showSettingsModal && (
         <SettingsModal
           settings={settings}
-          onSave={setSettings}
+          onSave={handleProposeSettings}
           onSaveAndInvite={isSupabaseConfigured && membership ? () => setShowInviteModal(true) : null}
           onClose={() => setShowSettingsModal(false)}
         />
