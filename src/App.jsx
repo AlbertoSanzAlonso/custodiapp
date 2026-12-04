@@ -721,6 +721,7 @@ export default function App() {
         <CalendarTab
           days={data.days}
           events={data.events || []}
+          payments={data.payments || []}
           onUpdateDay={handleUpdateDay}
           currentUser={currentUser}
           changeRequests={data.changeRequests || []}

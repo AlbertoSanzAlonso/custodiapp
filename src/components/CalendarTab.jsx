@@ -140,6 +140,7 @@ export function getAlternatingWeekendCustody(year, month, day, settings = DEFAUL
 export default function CalendarTab({
   days,
   events = [],
+  payments = [],
   onUpdateDay,
   currentUser = 'me',
   changeRequests = [],
@@ -341,6 +342,10 @@ export default function CalendarTab({
             const isModified = Boolean(dayData.modified) || changeHistory.some((h) => h.dateKey === dateKey || h.exchangeDate === dateKey);
             const dow = new Date(dateUtc).getUTCDay();
             const isSchoolDay = dow >= 1 && dow <= 5 && !isHoliday && !vacation;
+            const dayEvents = events.filter((ev) => ev.date === dateKey);
+            const dayPayments = payments.filter((p) => p.date === dateKey);
+            const hasPaid = dayPayments.some((p) => p.status === 'paid');
+            const hasPending = dayPayments.some((p) => p.status === 'pending');
 
             return (
               <div
@@ -368,12 +373,58 @@ export default function CalendarTab({
                     {isHoliday && <span className="holiday-tag">Festivo</span>}
                     {vacation && !isHoliday && <span className="vacation-tag">Vacaciones</span>}
                   </div>
+                  {(dayEvents.length > 0 || hasPaid || hasPending || note) && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '3px', flexWrap: 'wrap' }}>
+                      {dayEvents.length > 0 && (
+                        <span
+                          title={dayEvents.map((ev) => ev.title).join(', ')}
+                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#6366f1', display: 'inline-block' }}
+                        />
+                      )}
+                      {hasPaid && (
+                        <span
+                          title={dayPayments.filter((p) => p.status === 'paid').map((p) => `${p.concept}: ${p.amount}€`).join(', ')}
+                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }}
+                        />
+                      )}
+                      {hasPending && (
+                        <span
+                          title={dayPayments.filter((p) => p.status === 'pending').map((p) => `${p.concept}: ${p.amount}€ (pendiente)`).join(', ')}
+                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }}
+                        />
+                      )}
+                      {note && (
+                        <span
+                          title={`Nota: ${note}`}
+                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#8b5cf6', display: 'inline-block' }}
+                        />
+                      )}
+                    </div>
+                  )}
                   {note && <div className="day-note-preview">{note}</div>}
                 </div>
                 {isSchoolDay && <div className="school-half">Cole</div>}
               </div>
             );
           })}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '12px', fontSize: '0.78rem', opacity: 0.85, alignItems: 'center' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#6366f1', display: 'inline-block' }} />
+            Evento / Actividad
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+            Pago realizado
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} />
+            Pago pendiente
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#8b5cf6', display: 'inline-block' }} />
+            Nota
+          </span>
         </div>
       </section>
 
