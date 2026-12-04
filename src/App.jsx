@@ -611,13 +611,31 @@ export default function App() {
                 {(() => {
                   const p = pendingSettings.settings || {};
                   const diffs = [];
-                  if (p.parent1Name !== settings.parent1Name || p.parent2Name !== settings.parent2Name) diffs.push('Nombres');
-                  if (JSON.stringify(p.children) !== JSON.stringify(settings.children)) diffs.push('Hijos');
-                  if (JSON.stringify(p.weekdaySchedule) !== JSON.stringify(settings.weekdaySchedule) || JSON.stringify(p.weekdayHours) !== JSON.stringify(settings.weekdayHours)) diffs.push('Semana/Horarios');
-                  if (p.anchorSaturday !== settings.anchorSaturday || p.anchorOwner !== settings.anchorOwner || p.weekendPickup !== settings.weekendPickup || p.weekendDropoff !== settings.weekendDropoff) diffs.push('Fines de semana');
-                  if (p.vacationStart2026 !== settings.vacationStart2026 || p.vacationPickup !== settings.vacationPickup || p.vacationDropoff !== settings.vacationDropoff) diffs.push('Vacaciones');
-                  if (p.hasSupport !== settings.hasSupport || p.monthlySupport !== settings.monthlySupport || JSON.stringify(p.temporaryAddons) !== JSON.stringify(settings.temporaryAddons)) diffs.push('Manutención');
-                  return diffs.length ? diffs.join(', ') : 'Configuración inicial';
+                  if (p.parent1Name !== settings.parent1Name) diffs.push(`Progenitor 1: "${settings.parent1Name}" → "${p.parent1Name}"`);
+                  if (p.parent2Name !== settings.parent2Name) diffs.push(`Progenitor 2: "${settings.parent2Name}" → "${p.parent2Name}"`);
+                  if (JSON.stringify(p.children) !== JSON.stringify(settings.children)) {
+                    const names = (p.children || []).map((c) => c.name || 'Sin nombre').join(', ');
+                    diffs.push(`Hijos: ${names}`);
+                  }
+                  if (JSON.stringify(p.weekdaySchedule) !== JSON.stringify(settings.weekdaySchedule)) diffs.push('Reparto entre semana');
+                  if (JSON.stringify(p.weekdayHours) !== JSON.stringify(settings.weekdayHours)) diffs.push('Horarios entre semana');
+                  if (p.anchorSaturday !== settings.anchorSaturday || p.anchorOwner !== settings.anchorOwner) {
+                    const ownerName = p.anchorOwner === 'me' ? (p.parent1Name || 'Progenitor 1') : (p.parent2Name || 'Progenitor 2');
+                    diffs.push(`Finde ref: ${p.anchorSaturday} (${ownerName})`);
+                  }
+                  if (p.weekendPickup !== settings.weekendPickup || p.weekendDropoff !== settings.weekendDropoff) {
+                    diffs.push(`Horario finde: ${p.weekendPickup} / ${p.weekendDropoff}`);
+                  }
+                  if (p.vacationStart2026 !== settings.vacationStart2026 || p.vacationPickup !== settings.vacationPickup || p.vacationDropoff !== settings.vacationDropoff) {
+                    diffs.push('Vacaciones');
+                  }
+                  if (p.hasSupport !== settings.hasSupport) diffs.push(`Pensión fija: ${p.hasSupport ? 'Sí' : 'No'}`);
+                  if (p.monthlySupport !== settings.monthlySupport) diffs.push(`Manutención: ${settings.monthlySupport}€ → ${p.monthlySupport}€`);
+                  if (JSON.stringify(p.temporaryAddons) !== JSON.stringify(settings.temporaryAddons)) {
+                    const addons = (p.temporaryAddons || []).filter((a) => a.active).map((a) => `${a.name} (${a.amount}€)`).join(', ');
+                    diffs.push(`Añadidos: ${addons || 'Ninguno'}`);
+                  }
+                  return diffs.length ? diffs.join(' · ') : 'Configuración inicial';
                 })()}
                 {' · '}
                 {settings.parent1Name}: {pendingSettings.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {pendingSettings.approvals?.mom ? '✅' : '⏳'}
