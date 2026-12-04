@@ -84,15 +84,12 @@ export default function ChangeProposalModal({
   onSubmit,
   onClose
 }) {
-  const defaultTarget = currentCustody === 'me' ? 'mom' : 'me';
-  const [selectedDates, setSelectedDates] = useState(dateKey ? [dateKey] : []);
-  const [showDaysCalendar, setShowDaysCalendar] = useState(false);
-  const [targetCustody, setTargetCustody] = useState(defaultTarget);
+  const targetCustody = currentCustody === 'me' ? 'mom' : 'me';
+  const selectedDates = dateKey ? [dateKey] : [];
   const [compensationType, setCompensationType] = useState('owed'); // 'owed' | 'swap'
   const [exchangeDates, setExchangeDates] = useState([]);
-  const [showExchangeCalendar, setShowExchangeCalendar] = useState(true);
   const [reason, setReason] = useState('');
-  const [notifyVia, setNotifyVia] = useState('whatsapp'); // 'whatsapp' | 'email' | 'none'
+  const [notifyVia, setNotifyVia] = useState('whatsapp'); // 'whatsapp' | 'email' | 'both' | 'none'
   const savedPhone = localStorage.getItem('noapp_partner_phone') || '';
   const [phone, setPhone] = useState(savedPhone);
 
@@ -105,15 +102,6 @@ export default function ChangeProposalModal({
     month: 'long',
     day: 'numeric'
   });
-
-  const toggleSelectedDate = (key) => {
-    setSelectedDates((prev) => {
-      if (prev.includes(key)) {
-        return prev.length > 1 ? prev.filter((k) => k !== key) : prev;
-      }
-      return [...prev, key].sort();
-    });
-  };
 
   const toggleExchangeDate = (key) => {
     setExchangeDates((prev) => (
@@ -141,7 +129,7 @@ export default function ChangeProposalModal({
       });
     });
 
-    const targetName = targetCustody === 'me' ? parent1Name : targetCustody === 'mom' ? parent2Name : 'Compartido';
+    const targetName = targetCustody === 'me' ? parent1Name : parent2Name;
     const datesSummary = selectedDates.map((k) => k.split('-').reverse().join('/')).join(', ');
     const msg = `👋 ¡Hola! Te he enviado una propuesta de cambio en *CustodiApp* para el/los día(s) *${datesSummary}* (pasar a *${targetName}*)${reason.trim() ? `\n📝 Motivo: ${reason.trim()}` : ''}.\n\nCuando puedas, échale un vistazo aquí para validarlo:\n${window.location.origin} 📅✨`;
 
@@ -180,36 +168,11 @@ export default function ChangeProposalModal({
           <h3>Proponer cambio de día</h3>
           <button className="btn-close" aria-label="Cerrar" onClick={onClose}>&times;</button>
         </div>
-        <p className="modal-date">{formattedDate}</p>
+        <p className="modal-date">
+          {formattedDate} → pasa a <strong>{targetCustody === 'me' ? parent1Name : parent2Name}</strong>
+        </p>
 
         <form onSubmit={handleSubmit} className="auth-form" style={{ marginTop: 0 }}>
-          <div className="form-group">
-            <label>Días a cambiar ({selectedDates.length})</label>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setShowDaysCalendar((v) => !v)}
-            >
-              {showDaysCalendar ? 'Ocultar calendario' : '📅 Añadir o quitar días en calendario'}
-            </button>
-            {showDaysCalendar && (
-              <MiniCalendarPicker
-                selectedDates={selectedDates}
-                onToggleDate={toggleSelectedDate}
-                initialDateKey={dateKey}
-              />
-            )}
-          </div>
-
-          <div className="form-group">
-            <label>Pasar {selectedDates.length > 1 ? 'estos días' : 'este día'} a</label>
-            <select value={targetCustody} onChange={(e) => setTargetCustody(e.target.value)}>
-              <option value="me">{parent1Name}</option>
-              <option value="mom">{parent2Name}</option>
-              <option value="shared">Compartido</option>
-            </select>
-          </div>
-
           <div className="form-group">
             <label>Compensación</label>
             <select value={compensationType} onChange={(e) => setCompensationType(e.target.value)}>
@@ -220,21 +183,12 @@ export default function ChangeProposalModal({
 
           {compensationType === 'swap' && (
             <div className="form-group">
-              <label>Días que se entregan a cambio ({exchangeDates.length} de {selectedDates.length})</label>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setShowExchangeCalendar((v) => !v)}
-              >
-                {showExchangeCalendar ? 'Ocultar calendario' : '📅 Seleccionar días en calendario'}
-              </button>
-              {showExchangeCalendar && (
-                <MiniCalendarPicker
-                  selectedDates={exchangeDates}
-                  onToggleDate={toggleExchangeDate}
-                  initialDateKey={dateKey}
-                />
-              )}
+              <label>Selecciona el/los día(s) que se entregan a cambio ({exchangeDates.length})</label>
+              <MiniCalendarPicker
+                selectedDates={exchangeDates}
+                onToggleDate={toggleExchangeDate}
+                initialDateKey={dateKey}
+              />
               {pendingReturnCount > 0 && (
                 <p style={{ fontSize: '0.82rem', color: '#b45309', marginTop: '6px' }}>
                   Quedarán {pendingReturnCount} día{pendingReturnCount === 1 ? '' : 's'} pendiente{pendingReturnCount === 1 ? '' : 's'} por devolver.
