@@ -120,7 +120,13 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
         ) : (
           <div className="auth-form">
             <p className="auth-success">¡Invitación creada! Comparte este enlace:</p>
-            <input type="text" readOnly value={inviteLink} onClick={(e) => e.target.select()} />
+            <input
+              type="text"
+              readOnly
+              className="invite-link-input"
+              value={inviteLink}
+              onClick={(e) => e.target.select()}
+            />
             <div className="form-group">
               <label htmlFor="invite-phone">Teléfono para WhatsApp (con prefijo, ej. 34600112233)</label>
               <input
