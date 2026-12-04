@@ -304,7 +304,7 @@ export default function App() {
             })
           : prev.payments;
 
-        return { days: nextDays, changeRequests: nextReqs, payments: nextPayments };
+        return { ...prev, days: nextDays, changeRequests: nextReqs, payments: nextPayments };
       });
     }
 
