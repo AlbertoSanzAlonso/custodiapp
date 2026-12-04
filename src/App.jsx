@@ -672,7 +672,7 @@ export default function App() {
               <span>Solicitudes</span>
               {(() => {
                 const todayIso = new Date().toISOString().slice(0, 10);
-                const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver).length;
+                const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser)).length;
                 const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
                 const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
                 return total > 0 ? <span className="badge-count">{total}</span> : null;
@@ -805,16 +805,16 @@ export default function App() {
             </div>
 
             {(() => {
-              const pendingPayments = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver);
+              const pendingPayments = (data.payments || []).filter((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser));
               if (!pendingSettings && (data.changeRequests || []).length === 0 && pendingPayments.length === 0) {
                 return <p className="empty-state">No tienes solicitudes pendientes.</p>;
               }
               return null;
             })()}
-            {(pendingSettings || (data.changeRequests || []).length > 0 || (data.payments || []).some((p) => p.status === 'pending' || !p.confirmedByReceiver)) && (
+            {(pendingSettings || (data.changeRequests || []).length > 0 || (data.payments || []).some((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser))) && (
               <div className="change-requests-list">
                 {(data.payments || [])
-                  .filter((p) => p.status === 'pending' || !p.confirmedByReceiver)
+                  .filter((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser))
                   .map((p) => (
                     <div key={`pay-${p.id}`} className="change-request-item">
                       <div className="change-request-info">
@@ -824,9 +824,11 @@ export default function App() {
                         </span>
                       </div>
                       <div className="change-request-actions">
-                        <button className="btn btn-primary btn-sm" onClick={() => handleConfirmPayment(p.id)}>
-                          Confirmar
-                        </button>
+                        {p.createdBy !== currentUser && (
+                          <button className="btn btn-primary btn-sm" onClick={() => handleConfirmPayment(p.id)}>
+                            Confirmar
+                          </button>
+                        )}
                         <button className="btn btn-danger btn-sm" onClick={() => handleDeletePayment(p.id)}>
                           Eliminar
                         </button>
