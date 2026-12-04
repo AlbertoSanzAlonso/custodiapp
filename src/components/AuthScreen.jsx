@@ -22,12 +22,13 @@ export default function AuthScreen({ inviteToken }) {
           email,
           password,
           options: {
+            emailRedirectTo: window.location.origin + window.location.search,
             data: { display_name: displayName.trim() || email.split('@')[0] }
           }
         });
         if (signUpError) throw signUpError;
         if (!data.session) {
-          setMessage('Cuenta creada. Revisa tu email para confirmar el registro y luego inicia sesión.');
+          setMessage('Cuenta creada. Revisa tu correo para verificar tu email y luego inicia sesión.');
         }
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
