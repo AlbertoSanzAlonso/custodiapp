@@ -58,6 +58,7 @@ export default function App() {
   const [membership, setMembership] = useState(null); // { family_id, role, display_name }
   const [familyName, setFamilyName] = useState('');
   const [selectedRole, setSelectedRole] = useState('me');
+  const [familyError, setFamilyError] = useState('');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const settingsKey = membership?.family_id ? `noapp_settings_${membership.family_id}` : 'noapp_settings_v1';
@@ -214,6 +215,7 @@ export default function App() {
 
   const handleCreateFamily = async (e) => {
     e.preventDefault();
+    setFamilyError('');
     if (!supabase || !session?.user) return;
     const name = familyName.trim() || 'Mi Familia';
     const displayName = session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Padre/Madre';
@@ -224,7 +226,12 @@ export default function App() {
       .select()
       .single();
 
-    if (!error && fam) {
+    if (error) {
+      setFamilyError(error.message || 'Error al crear la familia');
+      return;
+    }
+
+    if (fam) {
       const member = {
         family_id: fam.id,
         user_id: session.user.id,
@@ -232,7 +239,11 @@ export default function App() {
         display_name: displayName,
         email: session.user.email
       };
-      await supabase.from('family_members').insert(member);
+      const { error: memberError } = await supabase.from('family_members').insert(member);
+      if (memberError) {
+        setFamilyError(memberError.message || 'Error al unir miembro a la familia');
+        return;
+      }
       setMembership(member);
       setCurrentUser(selectedRole);
       setShowSettingsModal(true);
@@ -496,6 +507,7 @@ export default function App() {
                   <option value="mom">Anabel (Progenitor 2)</option>
                 </select>
               </div>
+              {familyError && <p className="auth-error">{familyError}</p>}
               <button type="submit" className="btn btn-primary">Crear espacio familiar</button>
             </form>
             <button type="button" className="btn-link" onClick={() => supabase.auth.signOut()}>
