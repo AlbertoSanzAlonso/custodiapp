@@ -48,6 +48,27 @@ export default function AuthScreen({ inviteToken }) {
     }
   };
 
+  const handleResetPassword = async () => {
+    setError('');
+    setMessage('');
+    if (!email.trim()) {
+      setError('Escribe tu email arriba para enviarte el enlace de recuperación.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin
+      });
+      if (resetError) throw resetError;
+      setMessage('Te hemos enviado un correo para restablecer tu contraseña.');
+    } catch (err) {
+      setError(err.message || 'No se pudo enviar el correo de recuperación');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="auth-container">
       <div className="auth-card">
@@ -132,6 +153,18 @@ export default function AuthScreen({ inviteToken }) {
         >
           {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
         </button>
+
+        {!isRegister && (
+          <button
+            type="button"
+            className="btn-link"
+            style={{ display: 'block', marginTop: '8px' }}
+            onClick={handleResetPassword}
+            disabled={loading}
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        )}
 
         <p style={{ marginTop: '18px', fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'center' }}>
           Por <strong>asanzdev</strong>

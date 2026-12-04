@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js';
 
 export default function InviteModal({ familyId, currentUserRole, userId, onClose }) {
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [inviteLink, setInviteLink] = useState('');
   const [pendingId, setPendingId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -118,9 +119,19 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
           </form>
         ) : (
           <div className="auth-form">
-            <p className="auth-success">¡Invitación creada! Comparte este enlace con {email}:</p>
+            <p className="auth-success">¡Invitación creada! Comparte este enlace:</p>
             <input type="text" readOnly value={inviteLink} onClick={(e) => e.target.select()} />
-            <div className="modal-footer" style={{ marginTop: '12px' }}>
+            <div className="form-group">
+              <label htmlFor="invite-phone">Teléfono para WhatsApp (con prefijo, ej. 34600112233)</label>
+              <input
+                id="invite-phone"
+                type="tel"
+                placeholder="34600112233"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+            <div className="modal-footer" style={{ marginTop: '8px' }}>
               <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopy}>
                 {copied ? '¡Copiado!' : 'Copiar enlace'}
               </button>
@@ -128,7 +139,7 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
                 className="btn btn-secondary btn-sm"
                 target="_blank"
                 rel="noopener noreferrer"
-                href={`https://wa.me/?text=${encodeURIComponent(`Hola, únete a nuestro calendario familiar en CustodiApp desde este enlace:\n${inviteLink}`)}`}
+                href={`https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola, te comparto desde CustodiApp este enlace para unirte a nuestro calendario familiar y gestionar días, eventos y pagos:\n${inviteLink}`)}`}
               >
                 WhatsApp
               </a>
