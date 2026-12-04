@@ -626,6 +626,7 @@ export default function App() {
         <SettingsModal
           settings={settings}
           onSave={setSettings}
+          onSaveAndInvite={isSupabaseConfigured && membership ? () => setShowInviteModal(true) : null}
           onClose={() => setShowSettingsModal(false)}
         />
       )}

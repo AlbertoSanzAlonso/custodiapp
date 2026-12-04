@@ -39,7 +39,7 @@ const WEEKDAYS = [
   { key: 5, label: 'Viernes' }
 ];
 
-export default function SettingsModal({ settings, onSave, onClose }) {
+export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClose }) {
   const [form, setForm] = useState(settings);
   const [activeSection, setActiveSection] = useState('weekly'); // 'weekly' | 'weekends' | 'support'
 
@@ -426,8 +426,30 @@ export default function SettingsModal({ settings, onSave, onClose }) {
           )}
 
           <div className="modal-footer" style={{ marginTop: '16px' }}>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary btn-sm">Guardar condiciones</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
+              Dejar pendiente
+            </button>
+            <div className="modal-footer-right">
+              {onSaveAndInvite && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    onSave({
+                      ...form,
+                      parent1Name: form.parent1Name.trim() || 'Progenitor 1',
+                      parent2Name: form.parent2Name.trim() || 'Progenitor 2',
+                      monthlySupport: Number(form.monthlySupport) || 0
+                    });
+                    onClose();
+                    onSaveAndInvite();
+                  }}
+                >
+                  Guardar e invitar pareja
+                </button>
+              )}
+              <button type="submit" className="btn btn-primary btn-sm">Guardar condiciones</button>
+            </div>
           </div>
         </form>
       </div>

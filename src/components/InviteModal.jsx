@@ -85,10 +85,18 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
                 {copied ? '¡Copiado!' : 'Copiar enlace'}
               </button>
               <a
-                className="btn btn-primary btn-sm"
-                href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Invitación a NOAPP')}&body=${encodeURIComponent(`Únete a nuestro calendario familiar en NOAPP usando este enlace:\n\n${inviteLink}`)}`}
+                className="btn btn-secondary btn-sm"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={`https://wa.me/?text=${encodeURIComponent(`Hola, únete a nuestro calendario familiar en CustodiApp desde este enlace:\n${inviteLink}`)}`}
               >
-                Enviar por email
+                WhatsApp
+              </a>
+              <a
+                className="btn btn-primary btn-sm"
+                href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Invitación a CustodiApp')}&body=${encodeURIComponent(`Únete a nuestro calendario familiar en CustodiApp usando este enlace:\n\n${inviteLink}`)}`}
+              >
+                Email
               </a>
             </div>
           </div>
