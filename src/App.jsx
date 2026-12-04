@@ -563,12 +563,6 @@ export default function App() {
   return (
     <div className="app-container">
       <header className="app-header">
-        <div className="header-title">
-          <div className="brand-row">
-            <img src="/logo.png" alt="CustodiApp" className="app-logo" />
-          </div>
-          <p className="subtitle">Calendario de custodia y control de manutención</p>
-        </div>
         <div className="header-actions">
           {isSupabaseConfigured && session ? (
             <>
@@ -586,7 +580,7 @@ export default function App() {
             </>
           ) : (
             <span className="user-label" title="Añade VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en Vercel para activar Login/Logout">
-              Modo local (añade Supabase en Vercel para Login)
+              Modo local
             </span>
           )}
           <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)} title="Configurar días, nombres, vacaciones y manutención">
@@ -599,6 +593,9 @@ export default function App() {
             Importar JSON
             <input type="file" accept=".json" hidden onChange={handleImportJson} />
           </label>
+        </div>
+        <div className="header-title">
+          <img src="/logo.png" alt="CustodiApp" className="app-logo" />
         </div>
       </header>
 
