@@ -948,3 +948,45 @@ body {
 .addon-row input[type="text"] {
   flex: 1;
 }
+
+.addon-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.addon-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.addon-months {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.addon-months-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.month-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.month-pill.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}

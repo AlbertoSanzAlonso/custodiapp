@@ -251,55 +251,90 @@ export default function SettingsModal({ settings, onSave, onClose }) {
                 + Añadir concepto
               </button>
             </div>
-            {(form.temporaryAddons || []).map((addon, idx) => (
-              <div key={addon.id} className="addon-row">
-                <input
-                  type="checkbox"
-                  checked={addon.active}
-                  title="Activar/desactivar este añadido"
-                  onChange={(e) => {
-                    const next = [...(form.temporaryAddons || [])];
-                    next[idx] = { ...addon, active: e.target.checked };
-                    setForm({ ...form, temporaryAddons: next });
-                  }}
-                />
-                <input
-                  type="text"
-                  placeholder="Ej. Comedor del cole"
-                  value={addon.name}
-                  onChange={(e) => {
-                    const next = [...(form.temporaryAddons || [])];
-                    next[idx] = { ...addon, name: e.target.value };
-                    setForm({ ...form, temporaryAddons: next });
-                  }}
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  placeholder="€"
-                  style={{ width: '90px' }}
-                  value={addon.amount}
-                  onChange={(e) => {
-                    const next = [...(form.temporaryAddons || [])];
-                    next[idx] = { ...addon, amount: Number(e.target.value) || 0 };
-                    setForm({ ...form, temporaryAddons: next });
-                  }}
-                />
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      temporaryAddons: (prev.temporaryAddons || []).filter((a) => a.id !== addon.id)
-                    }))
-                  }
-                >
-                  &times;
-                </button>
-              </div>
-            ))}
+            {(form.temporaryAddons || []).map((addon, idx) => {
+              const selectedMonths = addon.months || [];
+              const MONTH_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+              const toggleMonth = (mNum) => {
+                const next = [...(form.temporaryAddons || [])];
+                const exists = selectedMonths.includes(mNum);
+                const nextMonths = exists
+                  ? selectedMonths.filter((m) => m !== mNum)
+                  : [...selectedMonths, mNum].sort((a, b) => a - b);
+                next[idx] = { ...addon, months: nextMonths };
+                setForm({ ...form, temporaryAddons: next });
+              };
+
+              return (
+                <div key={addon.id} className="addon-item">
+                  <div className="addon-row">
+                    <input
+                      type="checkbox"
+                      checked={addon.active}
+                      title="Activar/desactivar este añadido"
+                      onChange={(e) => {
+                        const next = [...(form.temporaryAddons || [])];
+                        next[idx] = { ...addon, active: e.target.checked };
+                        setForm({ ...form, temporaryAddons: next });
+                      }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Ej. Comedor del cole"
+                      value={addon.name}
+                      onChange={(e) => {
+                        const next = [...(form.temporaryAddons || [])];
+                        next[idx] = { ...addon, name: e.target.value };
+                        setForm({ ...form, temporaryAddons: next });
+                      }}
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="€"
+                      style={{ width: '90px' }}
+                      value={addon.amount}
+                      onChange={(e) => {
+                        const next = [...(form.temporaryAddons || [])];
+                        next[idx] = { ...addon, amount: Number(e.target.value) || 0 };
+                        setForm({ ...form, temporaryAddons: next });
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          temporaryAddons: (prev.temporaryAddons || []).filter((a) => a.id !== addon.id)
+                        }))
+                      }
+                    >
+                      &times;
+                    </button>
+                  </div>
+                  <div className="addon-months">
+                    <span className="addon-months-label">
+                      {selectedMonths.length === 0 ? 'Todos los meses:' : 'Solo meses:'}
+                    </span>
+                    {MONTH_SHORT.map((mLabel, mIdx) => {
+                      const mNum = mIdx + 1;
+                      const isSelected = selectedMonths.includes(mNum);
+                      return (
+                        <button
+                          key={mNum}
+                          type="button"
+                          className={`month-pill ${isSelected ? 'active' : ''}`}
+                          onClick={() => toggleMonth(mNum)}
+                        >
+                          {mLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div className="modal-footer" style={{ marginTop: '16px' }}>

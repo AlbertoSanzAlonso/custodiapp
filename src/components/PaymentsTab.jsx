@@ -11,14 +11,19 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
+  const currentMonth = today.getMonth() + 1;
   const fixedSupport = settings?.hasSupport !== false ? Number(settings?.monthlySupport || 0) : 0;
-  const activeAddons = (settings?.temporaryAddons || []).filter((a) => a.active && a.amount > 0);
+  const activeAddons = (settings?.temporaryAddons || []).filter((a) => {
+    if (!a.active || !(a.amount > 0)) return false;
+    return !a.months || a.months.length === 0 || a.months.includes(currentMonth);
+  });
   const addonsTotal = activeAddons.reduce((sum, a) => sum + Number(a.amount || 0), 0);
   const expectedMonthly = fixedSupport + addonsTotal;
 
   const [date, setDate] = useState(todayStr);
   const [amount, setAmount] = useState(expectedMonthly > 0 ? String(expectedMonthly) : '');
   const [concept, setConcept] = useState('Manutención mensual');
+  const [customConcept, setCustomConcept] = useState('');
   const [status, setStatus] = useState('paid');
   const [note, setNote] = useState('');
 
@@ -72,15 +77,20 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
     const num = parseFloat(amount);
     if (!date || isNaN(num) || num < 0) return;
 
+    const finalConcept = concept === 'Pago puntual'
+      ? (customConcept.trim() || 'Pago puntual')
+      : concept;
+
     onAddPayment({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       date,
       amount: num,
-      concept,
+      concept: finalConcept,
       status,
       note: note.trim()
     });
     setAmount('');
+    setCustomConcept('');
     setNote('');
   };
 
@@ -174,12 +184,26 @@ export default function PaymentsTab({ payments, settings, onAddPayment, onToggle
             <label htmlFor="pay-concept">Concepto</label>
             <select id="pay-concept" value={concept} onChange={(e) => setConcept(e.target.value)}>
               <option value="Manutención mensual">Manutención mensual</option>
+              <option value="Pago puntual">Pago puntual (concepto libre)</option>
               <option value="Gastos extraordinarios">Gastos extraordinarios</option>
               <option value="Colegio / Actividades">Colegio / Actividades</option>
               <option value="Salud / Ropa">Salud / Ropa</option>
               <option value="Otro">Otro</option>
             </select>
           </div>
+          {concept === 'Pago puntual' && (
+            <div className="form-group">
+              <label htmlFor="pay-custom-concept">Concepto puntual</label>
+              <input
+                id="pay-custom-concept"
+                type="text"
+                placeholder="Ej. Excursión, material..."
+                value={customConcept}
+                onChange={(e) => setCustomConcept(e.target.value)}
+                required
+              />
+            </div>
+          )}
           <div className="form-group">
             <label htmlFor="pay-status">Estado</label>
             <select id="pay-status" value={status} onChange={(e) => setStatus(e.target.value)}>
