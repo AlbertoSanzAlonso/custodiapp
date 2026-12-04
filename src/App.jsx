@@ -1005,50 +1005,15 @@ export default function App() {
                 </div>
               </form>
             ) : (
-              <form
-                className="auth-form"
-                style={{ marginTop: 0 }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const fd = new FormData(e.target);
-                  const amount = parseFloat(fd.get('amount'));
-                  if (isNaN(amount) || amount < 0) return;
-                  handleAddPayment({
-                    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-                    date: quickModal.dateKey,
-                    amount,
-                    concept: String(fd.get('concept') || 'Pago puntual').trim() || 'Pago puntual',
-                    childId: 'all',
-                    status: String(fd.get('status') || 'paid'),
-                    note: String(fd.get('note') || '').trim()
-                  });
+              <QuickPaymentForm
+                dateKey={quickModal.dateKey}
+                settings={settings}
+                onSave={(payment) => {
+                  handleAddPayment(payment);
                   setQuickModal(null);
                 }}
-              >
-                <div className="form-group">
-                  <label>Concepto</label>
-                  <input name="concept" type="text" defaultValue="Pago puntual" required autoFocus />
-                </div>
-                <div className="form-group">
-                  <label>Importe (€)</label>
-                  <input name="amount" type="number" step="0.01" min="0" placeholder="0.00" required />
-                </div>
-                <div className="form-group">
-                  <label>Estado</label>
-                  <select name="status" defaultValue="paid">
-                    <option value="paid">Pagado</option>
-                    <option value="pending">Pendiente</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Nota (opcional)</label>
-                  <input name="note" type="text" placeholder="Transferencia, Bizum..." />
-                </div>
-                <div className="modal-footer" style={{ marginTop: '8px' }}>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setQuickModal(null)}>Cancelar</button>
-                  <button type="submit" className="btn btn-primary btn-sm">Guardar pago</button>
-                </div>
-              </form>
+                onCancel={() => setQuickModal(null)}
+              />
             )}
           </div>
         </div>
@@ -1056,3 +1021,143 @@ export default function App() {
     </div>
   );
 }
+
+function QuickPaymentForm({ dateKey, settings, onSave, onCancel }) {
+  const monthNum = Number(dateKey?.split('-')[1]) || (new Date().getMonth() + 1);
+  const fixedSupport = settings?.hasSupport !== false ? Number(settings?.monthlySupport || 0) : 0;
+  const activeAddons = (settings?.temporaryAddons || []).filter((a) => {
+    if (!a.active || !(a.amount > 0)) return false;
+    return !a.months || a.months.length === 0 || a.months.includes(monthNum);
+  });
+
+  const stipulatedItems = [];
+  if (fixedSupport > 0) {
+    stipulatedItems.push({ id: 'fixed-support', label: 'Manutención mensual', amount: fixedSupport });
+  }
+  activeAddons.forEach((a) => {
+    stipulatedItems.push({ id: a.id, label: a.name || 'Añadido', amount: Number(a.amount || 0) });
+  });
+
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [concept, setConcept] = useState('Pago puntual');
+  const [amount, setAmount] = useState('');
+  const [status, setStatus] = useState('paid');
+  const [note, setNote] = useState('');
+
+  const toggleItem = (id) => {
+    const nextIds = selectedIds.includes(id)
+      ? selectedIds.filter((x) => x !== id)
+      : [...selectedIds, id];
+    setSelectedIds(nextIds);
+    const chosen = stipulatedItems.filter((it) => nextIds.includes(it.id));
+    if (chosen.length > 0) {
+      const total = chosen.reduce((sum, it) => sum + it.amount, 0);
+      setAmount(String(total));
+      if (chosen.length === stipulatedItems.length && stipulatedItems.length > 1) {
+        setConcept('Cuota mensual completa');
+      } else {
+        setConcept(chosen.map((it) => it.label).join(' + '));
+      }
+    } else {
+      setConcept('Pago puntual');
+      setAmount('');
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const num = parseFloat(amount);
+    if (isNaN(num) || num < 0) return;
+    onSave({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      date: dateKey,
+      amount: num,
+      concept: concept.trim() || 'Pago puntual',
+      childId: 'all',
+      status,
+      note: note.trim()
+    });
+  };
+
+  return (
+    <form className="auth-form" style={{ marginTop: 0 }} onSubmit={handleSubmit}>
+      {stipulatedItems.length > 0 && (
+        <div className="form-group">
+          <label>Pagos fijos de este mes (marca uno o varios)</label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
+            {stipulatedItems.map((item) => {
+              const checked = selectedIds.includes(item.id);
+              return (
+                <label
+                  key={item.id}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '5px 10px',
+                    borderRadius: '999px',
+                    border: checked ? '1.5px solid var(--primary, #2563eb)' : '1px solid var(--border, #d1d5db)',
+                    background: checked ? 'rgba(37, 99, 235, 0.1)' : 'var(--bg-card, #fff)',
+                    cursor: 'pointer',
+                    fontSize: '0.84rem',
+                    fontWeight: checked ? 600 : 400
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleItem(item.id)}
+                  />
+                  <span>{item.label} ({item.amount.toFixed(2)} €)</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <div className="form-group">
+        <label>Concepto</label>
+        <input
+          type="text"
+          value={concept}
+          onChange={(e) => setConcept(e.target.value)}
+          required
+          autoFocus
+        />
+      </div>
+      <div className="form-group">
+        <label>Importe (€) — puedes ajustar una fracción para descontar</label>
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          placeholder="0.00"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          required
+        />
+      </div>
+      <div className="form-group">
+        <label>Estado</label>
+        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="paid">Pagado</option>
+          <option value="pending">Pendiente</option>
+        </select>
+      </div>
+      <div className="form-group">
+        <label>Nota (opcional)</label>
+        <input
+          type="text"
+          placeholder="Transferencia, Bizum..."
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+      <div className="modal-footer" style={{ marginTop: '8px' }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>Cancelar</button>
+        <button type="submit" className="btn btn-primary btn-sm">Guardar pago</button>
+      </div>
+    </form>
+  );
+}
+
