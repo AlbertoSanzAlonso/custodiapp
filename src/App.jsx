@@ -611,14 +611,27 @@ export default function App() {
               </span>
             </div>
             <div className="change-request-actions">
-              {!pendingSettings.approvals?.[currentUser] && (
-                <button className="btn btn-primary btn-sm" onClick={handleApproveSettings}>
-                  Validar condiciones
-                </button>
+              {pendingSettings.proposedBy === currentUser ? (
+                <>
+                  <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)}>
+                    Modificar
+                  </button>
+                  <button className="btn btn-danger btn-sm" onClick={() => setPendingSettings(null)}>
+                    Cancelar propuesta
+                  </button>
+                </>
+              ) : (
+                <>
+                  {!pendingSettings.approvals?.[currentUser] && (
+                    <button className="btn btn-primary btn-sm" onClick={handleApproveSettings}>
+                      Validar condiciones
+                    </button>
+                  )}
+                  <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)}>
+                    Contrapropuesta
+                  </button>
+                </>
               )}
-              <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)}>
-                Contrapropuesta
-              </button>
               <a
                 className="btn btn-secondary btn-sm"
                 href={`mailto:?subject=${encodeURIComponent('CustodiApp: Validación de condiciones')}&body=${encodeURIComponent(`Hola,\n\nHe enviado una propuesta de condiciones en CustodiApp. Entra en la app para validarla o hacer una contrapropuesta:\n${window.location.origin}`)}`}
