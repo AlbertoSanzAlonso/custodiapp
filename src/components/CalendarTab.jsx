@@ -160,6 +160,7 @@ export default function CalendarTab({
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDates, setSelectedDates] = useState([]);
+  const [showStatsMobile, setShowStatsMobile] = useState(false);
   const [editingNoteDate, setEditingNoteDate] = useState(null);
   const [proposingDate, setProposingDate] = useState(null);
 
@@ -225,7 +226,15 @@ export default function CalendarTab({
 
   return (
     <main>
-      <section className="stats-grid">
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm mobile-stats-toggle"
+        onClick={() => setShowStatsMobile((s) => !s)}
+      >
+        {showStatsMobile ? '▲ Ocultar resumen' : '📊 Ver resumen del mes y año'}
+      </button>
+
+      <section className={`stats-grid ${showStatsMobile ? 'mobile-open' : ''}`}>
         <div className="stat-card stat-me">
           <span className="stat-label">{CUSTODY_LABELS.me} (Mes)</span>
           <span className="stat-value">{monthMe}</span>

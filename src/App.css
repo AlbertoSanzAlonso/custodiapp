@@ -1117,8 +1117,15 @@ body {
   display: none;
 }
 
+.mobile-stats-toggle {
+  display: none;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
 @media (max-width: 768px) {
   .app-header {
+    position: relative;
     flex-direction: column;
     align-items: stretch;
     padding: 8px 10px;
@@ -1134,11 +1141,18 @@ body {
   }
   .header-actions {
     display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    box-shadow: 0 12px 28px rgba(10, 15, 44, 0.14);
     flex-direction: column;
     align-items: stretch;
-    padding-top: 8px;
-    margin-top: 8px;
-    border-top: 1px solid var(--border);
     gap: 6px;
   }
   .header-actions.open {
@@ -1148,5 +1162,14 @@ body {
   .header-actions label.btn {
     width: 100%;
     justify-content: center;
+  }
+  .mobile-stats-toggle {
+    display: inline-flex;
+  }
+  .stats-grid {
+    display: none;
+  }
+  .stats-grid.mobile-open {
+    display: grid;
   }
 }
