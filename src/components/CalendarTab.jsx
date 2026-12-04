@@ -401,7 +401,7 @@ export default function CalendarTab({
                     {isHoliday && <span className="holiday-tag">Festivo</span>}
                     {vacation && !isHoliday && <span className="vacation-tag">Vacaciones</span>}
                   </div>
-                  {(dayEvents.length > 0 || hasPaid || hasPending || note || dayRequests.length > 0) && (
+                  {(dayEvents.length > 0 || hasPaid || hasPending || note || dayRequests.length > 0 || dayData.photo) && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '3px', flexWrap: 'wrap' }}>
                       {dayRequests.length > 0 && (
                         <span
@@ -433,6 +433,12 @@ export default function CalendarTab({
                           style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#8b5cf6', display: 'inline-block' }}
                         />
                       )}
+                      {dayData.photo && (
+                        <span
+                          title="Tiene fotografía"
+                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ec4899', display: 'inline-block' }}
+                        />
+                      )}
                     </div>
                   )}
                   {note && <div className="day-note-preview">{note}</div>}
@@ -462,6 +468,10 @@ export default function CalendarTab({
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#8b5cf6', display: 'inline-block' }} />
             Nota
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#ec4899', display: 'inline-block' }} />
+            Fotografía
           </span>
         </div>
       </section>
@@ -504,6 +514,7 @@ export default function CalendarTab({
       <NoteModal
         dateKey={editingNoteDate}
         initialNote={editingNoteDate ? days[editingNoteDate]?.note : ''}
+        initialPhoto={editingNoteDate ? (days[editingNoteDate]?.photo || '') : ''}
         dayEvents={editingNoteDate ? events.filter((ev) => ev.date === editingNoteDate) : []}
         onAddEventForDay={(key) => {
           setEditingNoteDate(null);
@@ -515,12 +526,12 @@ export default function CalendarTab({
           if (onOpenQuickPayment) onOpenQuickPayment(key);
           else if (onGoToTab) onGoToTab('payments');
         }}
-        onSave={(key, text) => {
-          onUpdateDay(key, days[key]?.custody || null, text || null);
+        onSave={(key, text, photo) => {
+          onUpdateDay(key, days[key]?.custody || null, text || null, photo || '');
           setEditingNoteDate(null);
         }}
         onDelete={(key) => {
-          onUpdateDay(key, days[key]?.custody || null, null);
+          onUpdateDay(key, days[key]?.custody || null, null, '');
           setEditingNoteDate(null);
         }}
         onClose={() => setEditingNoteDate(null)}

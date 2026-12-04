@@ -327,15 +327,17 @@ export default function App() {
     }
   };
 
-  const handleUpdateDay = (dateKey, custody, note) => {
+  const handleUpdateDay = (dateKey, custody, note, photo) => {
     setData((prev) => {
       const nextDays = { ...prev.days };
-      if (!custody && !note) {
+      const finalPhoto = photo !== undefined ? photo : prev.days[dateKey]?.photo;
+      if (!custody && !note && !finalPhoto) {
         delete nextDays[dateKey];
       } else {
         const entry = {};
         if (custody) entry.custody = custody;
         if (note) entry.note = note;
+        if (finalPhoto) entry.photo = finalPhoto;
         nextDays[dateKey] = entry;
       }
       return { ...prev, days: nextDays };

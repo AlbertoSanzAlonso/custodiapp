@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 export default function NoteModal({
   dateKey,
   initialNote,
+  initialPhoto = '',
   dayEvents = [],
   onSave,
   onDelete,
@@ -11,45 +12,28 @@ export default function NoteModal({
   onClose
 }) {
   const [text, setText] = useState(initialNote || '');
-  const [photo, setPhoto] = useState('');
+  const [photo, setPhoto] = useState(initialPhoto || '');
+  const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
     setText(initialNote || '');
-    try {
-      const map = JSON.parse(localStorage.getItem('noapp_day_photos') || '{}');
-      setPhoto(dateKey ? (map[dateKey] || '') : '');
-    } catch {
-      setPhoto('');
-    }
-  }, [initialNote, dateKey]);
+    setPhoto(initialPhoto || '');
+    setZoomed(false);
+  }, [initialNote, initialPhoto, dateKey]);
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = String(reader.result || '');
-      setPhoto(dataUrl);
-      try {
-        const map = JSON.parse(localStorage.getItem('noapp_day_photos') || '{}');
-        map[dateKey] = dataUrl;
-        localStorage.setItem('noapp_day_photos', JSON.stringify(map));
-      } catch {
-        // ignore storage quota errors
-      }
+      setPhoto(String(reader.result || ''));
     };
     reader.readAsDataURL(file);
   };
 
   const handleRemovePhoto = () => {
     setPhoto('');
-    try {
-      const map = JSON.parse(localStorage.getItem('noapp_day_photos') || '{}');
-      delete map[dateKey];
-      localStorage.setItem('noapp_day_photos', JSON.stringify(map));
-    } catch {
-      // ignore
-    }
+    setZoomed(false);
   };
 
   if (!dateKey) return null;
@@ -112,22 +96,41 @@ export default function NoteModal({
           autoFocus
         />
         <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <label className="btn btn-secondary btn-sm" style={{ alignSelf: 'flex-start', cursor: 'pointer' }}>
-            📷 {photo ? 'Cambiar fotografía' : 'Subir fotografía del día'}
-            <input type="file" accept="image/*" hidden onChange={handlePhotoChange} />
-          </label>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+              📷 {photo ? 'Cambiar fotografía' : 'Subir fotografía del día'}
+              <input type="file" accept="image/*" hidden onChange={handlePhotoChange} />
+            </label>
+            {photo && (
+              <>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setZoomed(true)}>
+                  🔍 Ampliar
+                </button>
+                <a
+                  href={photo}
+                  download={`foto-${dateKey}.jpg`}
+                  className="btn btn-secondary btn-sm"
+                  style={{ textDecoration: 'none' }}
+                >
+                  ⬇️ Descargar
+                </a>
+              </>
+            )}
+          </div>
           {photo && (
             <div style={{ position: 'relative', display: 'inline-block', maxWidth: '100%' }}>
               <img
                 src={photo}
                 alt="Foto del día"
-                style={{ maxWidth: '100%', maxHeight: '180px', borderRadius: '8px', objectFit: 'cover' }}
+                onClick={() => setZoomed(true)}
+                style={{ maxWidth: '100%', maxHeight: '180px', borderRadius: '8px', objectFit: 'cover', cursor: 'zoom-in' }}
               />
               <button
                 type="button"
                 className="btn btn-danger btn-sm"
                 style={{ position: 'absolute', top: '6px', right: '6px' }}
                 onClick={handleRemovePhoto}
+                title="Quitar fotografía"
               >
                 ✕
               </button>
@@ -140,12 +143,34 @@ export default function NoteModal({
           </button>
           <div className="modal-footer-right">
             <button className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>
-            <button className="btn btn-primary btn-sm" onClick={() => onSave(dateKey, text.trim())}>
+            <button className="btn btn-primary btn-sm" onClick={() => onSave(dateKey, text.trim(), photo)}>
               Guardar
             </button>
           </div>
         </div>
       </div>
+      {zoomed && photo && (
+        <div
+          onClick={() => setZoomed(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.85)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            cursor: 'zoom-out'
+          }}
+        >
+          <img
+            src={photo}
+            alt="Foto ampliada"
+            style={{ maxWidth: '95vw', maxHeight: '90vh', borderRadius: '10px', objectFit: 'contain' }}
+          />
+        </div>
+      )}
     </div>
   );
 }
