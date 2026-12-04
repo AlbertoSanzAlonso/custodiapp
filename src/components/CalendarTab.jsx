@@ -364,10 +364,19 @@ export default function CalendarTab({
             const dateUtc = Date.UTC(viewYear, viewMonth, day);
             const isHoliday = isSpainHolidayUtc(dateUtc);
             const vacation = getVacationInfo(viewYear, viewMonth, day, settings);
-            const custody = vacation ? vacation.owner : (dayData.custody ?? getAlternatingWeekendCustody(viewYear, viewMonth, day, settings));
+            const dow = new Date(dateUtc).getUTCDay();
+            const isConsecutiveToWeekend =
+              dow === 0 || dow === 1 || dow === 5 || dow === 6 ||
+              (dow === 4 && isSpainHolidayUtc(dateUtc + 86400000)) ||
+              (dow === 2 && isSpainHolidayUtc(dateUtc - 86400000));
+            const isPendingHoliday = isHoliday && !vacation && !dayData.custody && !isConsecutiveToWeekend;
+            const custody = vacation
+              ? vacation.owner
+              : isPendingHoliday
+                ? null
+                : (dayData.custody ?? getAlternatingWeekendCustody(viewYear, viewMonth, day, settings));
             const note = dayData.note || '';
             const isModified = Boolean(dayData.modified) || changeHistory.some((h) => h.dateKey === dateKey || h.exchangeDate === dateKey);
-            const dow = new Date(dateUtc).getUTCDay();
             const isSchoolDay = dow >= 1 && dow <= 5 && !isHoliday && !vacation;
             const dayEvents = events.filter((ev) => ev.date === dateKey);
             const dayPayments = payments.filter((p) => p.date === dateKey);
@@ -398,7 +407,7 @@ export default function CalendarTab({
                   <div className="day-badges">
                     {custody && <span className="day-badge">{CUSTODY_LABELS[custody]}</span>}
                     {isModified && <span className="modified-tag">Modificado</span>}
-                    {isHoliday && <span className="holiday-tag">Festivo</span>}
+                    {isHoliday && <span className="holiday-tag">{isPendingHoliday ? 'Festivo · Pendiente' : 'Festivo'}</span>}
                     {vacation && !isHoliday && <span className="vacation-tag">Vacaciones</span>}
                   </div>
                   {(dayEvents.length > 0 || hasPaid || hasPending || note || dayRequests.length > 0 || dayData.photo) && (
