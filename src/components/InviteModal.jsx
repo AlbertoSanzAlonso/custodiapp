@@ -1,29 +1,57 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase.js';
 
 export default function InviteModal({ familyId, currentUserRole, userId, onClose }) {
   const [email, setEmail] = useState('');
   const [inviteLink, setInviteLink] = useState('');
+  const [pendingId, setPendingId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
   const otherRole = currentUserRole === 'me' ? 'mom' : 'me';
 
+  useEffect(() => {
+    if (!supabase || !familyId) return;
+    supabase
+      .from('family_invitations')
+      .select('*')
+      .eq('family_id', familyId)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setPendingId(data.id);
+          setEmail(data.invited_email);
+          setInviteLink(`${window.location.origin}${window.location.pathname}?invite=${data.token}`);
+        }
+      });
+  }, [familyId]);
+
   const handleCreateInvite = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
+      if (pendingId) {
+        await supabase.from('family_invitations').delete().eq('id', pendingId);
+      }
       const token = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
-      const { error: insertError } = await supabase.from('family_invitations').insert({
-        family_id: familyId,
-        invited_email: email.trim().toLowerCase(),
-        role: otherRole,
-        token,
-        created_by: userId
-      });
+      const { data: inserted, error: insertError } = await supabase
+        .from('family_invitations')
+        .insert({
+          family_id: familyId,
+          invited_email: email.trim().toLowerCase(),
+          role: otherRole,
+          token,
+          created_by: userId
+        })
+        .select()
+        .single();
       if (insertError) throw insertError;
+      if (inserted) setPendingId(inserted.id);
       const url = `${window.location.origin}${window.location.pathname}?invite=${token}`;
       setInviteLink(url);
       const subject = encodeURIComponent('Solicitud de conexión familiar en CustodiApp');
@@ -99,6 +127,14 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
                 Email
               </a>
             </div>
+            <button
+              type="button"
+              className="btn-link"
+              style={{ textAlign: 'left', marginTop: '4px' }}
+              onClick={() => setInviteLink('')}
+            >
+              Cambiar email o generar nuevo enlace
+            </button>
           </div>
         )}
       </div>
