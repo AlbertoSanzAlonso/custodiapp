@@ -249,12 +249,13 @@ export default function App() {
         const nextDays = { ...prev.days };
         if (daysRes.data) {
           daysRes.data.forEach((row) => {
-            if (!row.custody && !row.note) {
+            if (!row.custody && !row.note && !row.photo) {
               delete nextDays[row.date_key];
             } else {
               nextDays[row.date_key] = {
                 ...(row.custody ? { custody: row.custody } : {}),
-                ...(row.note ? { note: row.note } : {})
+                ...(row.note ? { note: row.note } : {}),
+                ...(row.photo ? { photo: row.photo } : {})
               };
             }
           });
@@ -343,12 +344,16 @@ export default function App() {
       return { ...prev, days: nextDays };
     });
     if (isSupabaseConfigured && supabase && membership?.family_id) {
+      const finalPhoto = photo !== undefined ? photo : data.days[dateKey]?.photo;
       supabase.from('custody_days').upsert({
         family_id: membership.family_id,
         date_key: dateKey,
         custody: custody || null,
         note: note || null,
+        photo: finalPhoto || null,
         updated_at: new Date().toISOString()
+      }).then(({ error }) => {
+        if (error) console.error('Error guardando día en Supabase:', error);
       });
     }
   };
