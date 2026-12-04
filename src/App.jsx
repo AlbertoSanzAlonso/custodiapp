@@ -61,6 +61,7 @@ export default function App() {
   const [selectedRole, setSelectedRole] = useState('me');
   const [familyError, setFamilyError] = useState('');
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [canInvite, setCanInvite] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showRequestsModal, setShowRequestsModal] = useState(false);
   const [quickModal, setQuickModal] = useState(null); // { type: 'event' | 'payment', dateKey }
@@ -167,6 +168,7 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !session?.user) {
       setMembership(null);
+      setCanInvite(false);
       setMembershipLoading(false);
       return;
     }
@@ -209,6 +211,11 @@ export default function App() {
         if (member) {
           setMembership(member);
           setCurrentUser(member.role);
+          const { count } = await supabase
+            .from('family_members')
+            .select('id', { count: 'exact', head: true })
+            .eq('family_id', member.family_id);
+          setCanInvite(!inviteToken && (count === null || count < 2));
           if (inviteToken) {
             const isAlbertoAnabel =
               settings.parent1Name?.toLowerCase() === 'alberto' &&
@@ -314,6 +321,7 @@ export default function App() {
         return;
       }
       setMembership(member);
+      setCanInvite(true);
       setCurrentUser(selectedRole);
       setShowSettingsModal(true);
     }
@@ -632,7 +640,7 @@ export default function App() {
                   <span className="user-label">Conectado: <strong>{membership.display_name}</strong></span>
                 </div>
               )}
-              {membership && (
+              {membership && canInvite && (
                 <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
                   Invitar
                 </button>
@@ -775,7 +783,7 @@ export default function App() {
         <SettingsModal
           settings={pendingSettings?.settings || settings}
           onSave={handleProposeSettings}
-          onSaveAndInvite={isSupabaseConfigured && membership ? () => setShowInviteModal(true) : null}
+          onSaveAndInvite={isSupabaseConfigured && membership && canInvite ? () => setShowInviteModal(true) : null}
           onClose={() => setShowSettingsModal(false)}
         />
       )}
