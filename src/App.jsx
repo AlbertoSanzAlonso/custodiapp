@@ -65,6 +65,7 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showRequestsModal, setShowRequestsModal] = useState(false);
   const [quickModal, setQuickModal] = useState(null); // { type: 'event' | 'payment', dateKey }
+  const [quickEventPhoto, setQuickEventPhoto] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [dismissedNotices, setDismissedNotices] = useState(() => {
     try {
@@ -1057,10 +1058,12 @@ export default function App() {
                         reminder: String(fd.get('reminder') || '1_day_before'),
                         createdBy: currentUser,
                         permissionStatus: 'approved',
-                        note: String(fd.get('note') || '').trim()
+                        note: String(fd.get('note') || '').trim(),
+                        photo: quickEventPhoto || ''
                       }
                     ]
                   }));
+                  setQuickEventPhoto('');
                   setQuickModal(null);
                 }}
               >
@@ -1084,6 +1087,29 @@ export default function App() {
                 <div className="form-group">
                   <label>Nota (opcional)</label>
                   <input name="note" type="text" placeholder="Lugar, hora..." />
+                </div>
+                <div className="form-group">
+                  <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', alignSelf: 'flex-start' }}>
+                    📷 {quickEventPhoto ? 'Cambiar imagen' : 'Adjuntar imagen (opcional)'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => setQuickEventPhoto(String(reader.result || ''));
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                  {quickEventPhoto && (
+                    <div style={{ marginTop: '6px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <img src={quickEventPhoto} alt="Adjunto" style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: '6px' }} />
+                      <button type="button" className="btn btn-danger btn-sm" onClick={() => setQuickEventPhoto('')}>Quitar</button>
+                    </div>
+                  )}
                 </div>
                 <div className="modal-footer" style={{ marginTop: '8px' }}>
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => setQuickModal(null)}>Cancelar</button>
@@ -1129,6 +1155,7 @@ function QuickPaymentForm({ dateKey, settings, onSave, onCancel }) {
   const [amount, setAmount] = useState('');
   const [status, setStatus] = useState('paid');
   const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState('');
 
   const toggleItem = (id) => {
     const nextIds = selectedIds.includes(id)
@@ -1161,7 +1188,8 @@ function QuickPaymentForm({ dateKey, settings, onSave, onCancel }) {
       concept: concept.trim() || 'Pago puntual',
       childId: 'all',
       status,
-      note: note.trim()
+      note: note.trim(),
+      photo
     });
   };
 
@@ -1238,6 +1266,29 @@ function QuickPaymentForm({ dateKey, settings, onSave, onCancel }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
+      </div>
+      <div className="form-group">
+        <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', alignSelf: 'flex-start' }}>
+          📷 {photo ? 'Cambiar justificante / imagen' : 'Adjuntar imagen (opcional)'}
+          <input
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = () => setPhoto(String(reader.result || ''));
+              reader.readAsDataURL(file);
+            }}
+          />
+        </label>
+        {photo && (
+          <div style={{ marginTop: '6px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <img src={photo} alt="Adjunto" style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: '6px' }} />
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => setPhoto('')}>Quitar</button>
+          </div>
+        )}
       </div>
       <div className="modal-footer" style={{ marginTop: '8px' }}>
         <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>Cancelar</button>
