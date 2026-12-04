@@ -145,12 +145,13 @@ export default function ChangeProposalModal({
     const datesSummary = selectedDates.map((k) => k.split('-').reverse().join('/')).join(', ');
     const msg = `👋 ¡Hola! Te he enviado una propuesta de cambio en *CustodiApp* para el/los día(s) *${datesSummary}* (pasar a *${targetName}*)${reason.trim() ? `\n📝 Motivo: ${reason.trim()}` : ''}.\n\nCuando puedas, échale un vistazo aquí para validarlo:\n${window.location.origin} 📅✨`;
 
-    if (notifyVia === 'whatsapp') {
+    if (notifyVia === 'whatsapp' || notifyVia === 'both') {
       const digits = phone.replace(/\D/g, '');
       const fullPhone = digits.length === 9 ? `34${digits}` : digits;
       if (fullPhone) localStorage.setItem('noapp_partner_phone', fullPhone);
       window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-    } else if (notifyVia === 'email') {
+    }
+    if (notifyVia === 'email' || notifyVia === 'both') {
       let partnerEmail = localStorage.getItem('noapp_partner_email') || '';
       if (!partnerEmail) {
         partnerEmail = window.prompt('Email del otro progenitor para enviar el aviso (se guardará):') || '';
@@ -257,11 +258,12 @@ export default function ChangeProposalModal({
             <select value={notifyVia} onChange={(e) => setNotifyVia(e.target.value)}>
               <option value="whatsapp">WhatsApp</option>
               <option value="email">Correo electrónico</option>
+              <option value="both">WhatsApp y Correo electrónico</option>
               <option value="none">Solo guardar en la app</option>
             </select>
           </div>
 
-          {notifyVia === 'whatsapp' && !savedPhone && (
+          {(notifyVia === 'whatsapp' || notifyVia === 'both') && !savedPhone && (
             <div className="form-group">
               <label>Teléfono del otro progenitor (se guardará para próximos envíos)</label>
               <input
