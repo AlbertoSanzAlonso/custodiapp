@@ -156,7 +156,6 @@ export default function CalendarTab({
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [activeBrush, setActiveBrush] = useState('cycle');
-  const [proposeMode, setProposeMode] = useState(true);
   const [editingNoteDate, setEditingNoteDate] = useState(null);
 
   const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
@@ -206,10 +205,8 @@ export default function CalendarTab({
       nextCustody = activeBrush;
     }
 
-    if (proposeMode && onProposeChange) {
+    if (onProposeChange) {
       onProposeChange(dateKey, nextCustody);
-    } else {
-      onUpdateDay(dateKey, nextCustody, existing.note);
     }
   };
 
@@ -281,28 +278,6 @@ export default function CalendarTab({
             }}
           >
             Hoy
-          </button>
-          <button
-            className="btn btn-secondary btn-sm"
-            title="Rellenar los fines de semana de este mes alternando Alberto y Anabel (5-6 dic 2026: Alberto)"
-            onClick={() => {
-              for (let d = 1; d <= daysInMonth; d++) {
-                const wc = getAlternatingWeekendCustody(viewYear, viewMonth, d);
-                if (wc) {
-                  const key = formatDateKey(viewYear, viewMonth, d);
-                  onUpdateDay(key, wc, days[key]?.note || null);
-                }
-              }
-            }}
-          >
-            Fines de semana alternos
-          </button>
-          <button
-            className={`btn btn-sm ${proposeMode ? 'btn-primary' : 'btn-secondary'}`}
-            title="Cuando está activo, los cambios requieren validación de Alberto y Anabel"
-            onClick={() => setProposeMode((p) => !p)}
-          >
-            {proposeMode ? '🔒 Cambio con validación' : '✏️ Cambio directo'}
           </button>
         </div>
 
