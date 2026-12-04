@@ -1014,8 +1014,15 @@ body {
   gap: 10px;
 }
 
+.header-title {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
 .app-logo {
-  height: 44px;
+  height: 64px;
   width: auto;
   display: block;
 }
