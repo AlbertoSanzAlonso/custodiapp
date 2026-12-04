@@ -709,11 +709,9 @@ export default function App() {
           <span>Solicitudes</span>
           {(() => {
             const todayIso = new Date().toISOString().slice(0, 10);
-            const incomingChanges = (data.changeRequests || []).filter((r) => r.proposedBy !== currentUser).length;
-            const incomingSettings = pendingSettings && pendingSettings.proposedBy !== currentUser ? 1 : 0;
             const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || !p.confirmedByReceiver).length;
             const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
-            const total = incomingSettings + incomingChanges + pendingPayCount + activeEvCount;
+            const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
             return total > 0 ? <span className="badge-count">{total}</span> : null;
           })()}
         </button>

@@ -435,7 +435,7 @@ export default function CalendarTab({
             );
           })}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '12px', fontSize: '0.78rem', opacity: 0.85, alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px', marginTop: '12px', padding: '6px 12px', fontSize: '0.78rem', opacity: 0.85, alignItems: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#6366f1', display: 'inline-block' }} />
             Evento / Actividad
