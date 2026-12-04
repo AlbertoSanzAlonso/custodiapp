@@ -553,7 +553,10 @@ export default function CalendarTab({
           currentCustody={proposingDate.currentCustody}
           parent1Name={CUSTODY_LABELS.me}
           parent2Name={CUSTODY_LABELS.mom}
-          onSubmit={(payload) => onProposeChange && onProposeChange(payload)}
+          onSubmit={(payload) => {
+            if (onProposeChange) onProposeChange(payload);
+            setSelectedDates([]);
+          }}
           onClose={() => setProposingDate(null)}
         />
       )}
