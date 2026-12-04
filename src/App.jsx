@@ -35,13 +35,14 @@ function loadInitialState() {
       return {
         days: { ...defaultWeekends, ...(parsed.days || {}) },
         payments: Array.isArray(parsed.payments) ? parsed.payments : [],
-        changeRequests: Array.isArray(parsed.changeRequests) ? parsed.changeRequests : []
+        changeRequests: Array.isArray(parsed.changeRequests) ? parsed.changeRequests : [],
+        changeHistory: Array.isArray(parsed.changeHistory) ? parsed.changeHistory : []
       };
     }
   } catch (e) {
     console.error('Error cargando datos:', e);
   }
-  return { days: defaultWeekends, payments: [], changeRequests: [] };
+  return { days: defaultWeekends, payments: [], changeRequests: [], changeHistory: [] };
 }
 
 export default function App() {
@@ -256,11 +257,14 @@ export default function App() {
     }
   };
 
-  const handleProposeChange = (dateKey, targetCustody) => {
+  const handleProposeChange = ({ dateKey, targetCustody, compensationType = 'owed', exchangeDate = null, reason = '' }) => {
     const req = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       dateKey,
       targetCustody,
+      compensationType,
+      exchangeDate,
+      reason,
       proposedBy: currentUser,
       approvals: {
         me: currentUser === 'me',
@@ -306,6 +310,26 @@ export default function App() {
           };
           if (!target.targetCustody) delete nextDays[target.dateKey].custody;
         }
+
+        // Si es intercambio directo, asignar el día intercambiado al otro progenitor
+        if (target.compensationType === 'swap' && target.exchangeDate) {
+          const swapOwner = target.targetCustody === 'me' ? 'mom' : 'me';
+          const exExisting = nextDays[target.exchangeDate] || {};
+          nextDays[target.exchangeDate] = { ...exExisting, custody: swapOwner };
+        }
+
+        const historyEntry = {
+          id: target.id,
+          dateKey: target.dateKey,
+          targetCustody: target.targetCustody,
+          compensationType: target.compensationType || 'owed',
+          exchangeDate: target.exchangeDate || null,
+          reason: target.reason || '',
+          proposedBy: target.proposedBy,
+          approvedAt: new Date().toISOString(),
+          returned: target.compensationType === 'swap'
+        };
+
         if (isSupabaseConfigured && supabase && membership?.family_id) {
           supabase.from('custody_days').upsert({
             family_id: membership.family_id,
@@ -319,7 +343,8 @@ export default function App() {
         return {
           ...prev,
           days: nextDays,
-          changeRequests: prev.changeRequests.filter((r) => r.id !== id)
+          changeRequests: prev.changeRequests.filter((r) => r.id !== id),
+          changeHistory: [historyEntry, ...(prev.changeHistory || [])]
         };
       }
 
@@ -336,6 +361,15 @@ export default function App() {
         )
       };
     });
+  };
+
+  const handleMarkReturned = (id) => {
+    setData((prev) => ({
+      ...prev,
+      changeHistory: (prev.changeHistory || []).map((h) =>
+        h.id === id ? { ...h, returned: !h.returned } : h
+      )
+    }));
   };
 
   const handleRejectChange = (id) => {
@@ -536,9 +570,11 @@ export default function App() {
           onUpdateDay={handleUpdateDay}
           currentUser={currentUser}
           changeRequests={data.changeRequests || []}
+          changeHistory={data.changeHistory || []}
           onProposeChange={handleProposeChange}
           onApproveChange={handleApproveChange}
           onRejectChange={handleRejectChange}
+          onMarkReturned={handleMarkReturned}
           settings={settings}
         />
       ) : (

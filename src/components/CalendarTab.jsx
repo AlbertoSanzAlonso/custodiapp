@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import NoteModal from './NoteModal.jsx';
+import ChangeProposalModal from './ChangeProposalModal.jsx';
 import { DEFAULT_SETTINGS } from './SettingsModal.jsx';
 
 const MONTHS_ES = [
@@ -141,9 +142,11 @@ export default function CalendarTab({
   onUpdateDay,
   currentUser = 'me',
   changeRequests = [],
+  changeHistory = [],
   onProposeChange,
   onApproveChange,
   onRejectChange,
+  onMarkReturned,
   settings = DEFAULT_SETTINGS
 }) {
   const CUSTODY_LABELS = {
@@ -157,6 +160,7 @@ export default function CalendarTab({
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [activeBrush, setActiveBrush] = useState('cycle');
   const [editingNoteDate, setEditingNoteDate] = useState(null);
+  const [proposingDate, setProposingDate] = useState(null);
 
   const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
   const firstDayOfMonth = new Date(viewYear, viewMonth, 1);
@@ -192,22 +196,8 @@ export default function CalendarTab({
   const yearTotal = yearMe + yearMom + yearShared;
   const yearMePct = yearTotal ? Math.round(((yearMe + yearShared * 0.5) / yearTotal) * 100) : 0;
 
-  const handleDayClick = (dateKey) => {
-    const existing = days[dateKey] || {};
-    let nextCustody = existing.custody || null;
-
-    if (activeBrush === 'cycle') {
-      const order = [null, 'me', 'mom', 'shared'];
-      nextCustody = order[(order.indexOf(nextCustody) + 1) % order.length];
-    } else if (activeBrush === 'none') {
-      nextCustody = null;
-    } else {
-      nextCustody = activeBrush;
-    }
-
-    if (onProposeChange) {
-      onProposeChange(dateKey, nextCustody);
-    }
+  const handleDayClick = (dateKey, currentCustody) => {
+    setProposingDate({ dateKey, currentCustody });
   };
 
   const handlePrevMonth = () => {
@@ -362,7 +352,7 @@ export default function CalendarTab({
               <div
                 key={dateKey}
                 className={`day-cell ${dateKey === todayKey ? 'today' : ''} ${custody ? `state-${custody}` : ''} ${isHoliday ? 'is-holiday' : ''} ${isSchoolDay ? 'is-school' : ''}`}
-                onClick={() => handleDayClick(dateKey)}
+                onClick={() => handleDayClick(dateKey, custody)}
               >
                 <div className="day-main">
                   <div className="day-header">
@@ -396,6 +386,41 @@ export default function CalendarTab({
         Consejo: Haz clic en cualquier día para marcarlo. Pulsa el icono de nota en un día para añadir detalles (ej. recogida, médico, vacaciones).
       </p>
 
+      {changeHistory.length > 0 && (
+        <section className="payments-list-card" style={{ marginTop: '20px' }}>
+          <h3>Registro de cambios y días a devolver</h3>
+          <div className="change-requests-list">
+            {changeHistory.map((h) => {
+              const [y, m, d] = h.dateKey.split('-');
+              const targetLabel = h.targetCustody ? CUSTODY_LABELS[h.targetCustody] : 'Sin asignar';
+              const swapText = h.compensationType === 'swap' && h.exchangeDate
+                ? `Intercambiado por ${h.exchangeDate.split('-').reverse().join('/')}`
+                : h.returned
+                  ? 'Devuelto ✅'
+                  : 'A devolver ⏳';
+              return (
+                <div key={h.id} className="change-request-item" style={{ background: '#f8fafc', borderColor: 'var(--border)' }}>
+                  <div className="change-request-info">
+                    <strong>{`${d}/${m}/${y}`}</strong> → Pasó a <strong>{targetLabel}</strong>
+                    <span className="change-request-meta">
+                      {swapText}{h.reason ? ` · Motivo: ${h.reason}` : ''}
+                    </span>
+                  </div>
+                  {h.compensationType === 'owed' && onMarkReturned && (
+                    <button
+                      className={`btn btn-sm ${h.returned ? 'btn-secondary' : 'btn-primary'}`}
+                      onClick={() => onMarkReturned(h.id)}
+                    >
+                      {h.returned ? 'Desmarcar' : 'Marcar devuelto'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <NoteModal
         dateKey={editingNoteDate}
         initialNote={editingNoteDate ? days[editingNoteDate]?.note : ''}
@@ -409,6 +434,17 @@ export default function CalendarTab({
         }}
         onClose={() => setEditingNoteDate(null)}
       />
+
+      {proposingDate && (
+        <ChangeProposalModal
+          dateKey={proposingDate.dateKey}
+          currentCustody={proposingDate.currentCustody}
+          parent1Name={CUSTODY_LABELS.me}
+          parent2Name={CUSTODY_LABELS.mom}
+          onSubmit={(payload) => onProposeChange && onProposeChange(payload)}
+          onClose={() => setProposingDate(null)}
+        />
+      )}
     </main>
   );
 }
