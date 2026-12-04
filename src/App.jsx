@@ -61,6 +61,7 @@ export default function App() {
   const [familyError, setFamilyError] = useState('');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showRequestsModal, setShowRequestsModal] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const settingsKey = membership?.family_id ? `noapp_settings_${membership.family_id}` : 'noapp_settings_v1';
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -633,82 +634,6 @@ export default function App() {
         </div>
       </header>
 
-      {pendingSettings && (
-        <section className="change-requests-card" style={{ marginBottom: '16px' }}>
-          <h3>Propuesta de condiciones iniciales pendiente</h3>
-          <div className="change-request-item">
-            <div className="change-request-info">
-              <span>
-                Propuesto por <strong>{pendingSettings.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name}</strong>
-              </span>
-              <span className="change-request-meta">
-                Cambios:{' '}
-                {(() => {
-                  const p = pendingSettings.settings || {};
-                  const diffs = [];
-                  if (p.parent1Name !== settings.parent1Name) diffs.push(`Progenitor 1: "${settings.parent1Name}" → "${p.parent1Name}"`);
-                  if (p.parent2Name !== settings.parent2Name) diffs.push(`Progenitor 2: "${settings.parent2Name}" → "${p.parent2Name}"`);
-                  if (JSON.stringify(p.children) !== JSON.stringify(settings.children)) {
-                    const names = (p.children || []).map((c) => c.name || 'Sin nombre').join(', ');
-                    diffs.push(`Hijos: ${names}`);
-                  }
-                  if (JSON.stringify(p.weekdaySchedule) !== JSON.stringify(settings.weekdaySchedule)) diffs.push('Reparto entre semana');
-                  if (JSON.stringify(p.weekdayHours) !== JSON.stringify(settings.weekdayHours)) diffs.push('Horarios entre semana');
-                  if (p.anchorSaturday !== settings.anchorSaturday || p.anchorOwner !== settings.anchorOwner) {
-                    const ownerName = p.anchorOwner === 'me' ? (p.parent1Name || 'Progenitor 1') : (p.parent2Name || 'Progenitor 2');
-                    diffs.push(`Finde ref: ${p.anchorSaturday} (${ownerName})`);
-                  }
-                  if (p.weekendPickup !== settings.weekendPickup || p.weekendDropoff !== settings.weekendDropoff) {
-                    diffs.push(`Horario finde: ${p.weekendPickup} / ${p.weekendDropoff}`);
-                  }
-                  if (p.vacationStart2026 !== settings.vacationStart2026 || p.vacationPickup !== settings.vacationPickup || p.vacationDropoff !== settings.vacationDropoff) {
-                    diffs.push('Vacaciones');
-                  }
-                  if (p.hasSupport !== settings.hasSupport) diffs.push(`Pensión fija: ${p.hasSupport ? 'Sí' : 'No'}`);
-                  if (p.monthlySupport !== settings.monthlySupport) diffs.push(`Manutención: ${settings.monthlySupport}€ → ${p.monthlySupport}€`);
-                  if (JSON.stringify(p.temporaryAddons) !== JSON.stringify(settings.temporaryAddons)) {
-                    const addons = (p.temporaryAddons || []).filter((a) => a.active).map((a) => `${a.name} (${a.amount}€)`).join(', ');
-                    diffs.push(`Añadidos: ${addons || 'Ninguno'}`);
-                  }
-                  return diffs.length ? diffs.join(' · ') : 'Configuración inicial';
-                })()}
-                {' · '}
-                {settings.parent1Name}: {pendingSettings.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {pendingSettings.approvals?.mom ? '✅' : '⏳'}
-              </span>
-            </div>
-            <div className="change-request-actions">
-              {pendingSettings.proposedBy === currentUser ? (
-                <>
-                  <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)}>
-                    Modificar
-                  </button>
-                  <button className="btn btn-danger btn-sm" onClick={() => setPendingSettings(null)}>
-                    Cancelar propuesta
-                  </button>
-                </>
-              ) : (
-                <>
-                  {!pendingSettings.approvals?.[currentUser] && (
-                    <button className="btn btn-primary btn-sm" onClick={handleApproveSettings}>
-                      Validar condiciones
-                    </button>
-                  )}
-                  <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)}>
-                    Contrapropuesta
-                  </button>
-                </>
-              )}
-              <a
-                className="btn btn-secondary btn-sm"
-                href={`mailto:?subject=${encodeURIComponent('CustodiApp: Validación de condiciones')}&body=${encodeURIComponent(`Hola,\n\nHe enviado una propuesta de condiciones en CustodiApp. Entra en la app para validarla o hacer una contrapropuesta:\n${window.location.origin}`)}`}
-              >
-                Avisar por correo
-              </a>
-            </div>
-          </div>
-        </section>
-      )}
-
       <nav className="tabs">
         <button
           className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
@@ -727,6 +652,19 @@ export default function App() {
           onClick={() => setActiveTab('payments')}
         >
           Pagos de Manutención
+        </button>
+        <button
+          type="button"
+          className="tab-btn bell-btn"
+          onClick={() => setShowRequestsModal(true)}
+          title="Ver solicitudes pendientes"
+        >
+          🔔
+          {((pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0)) > 0 && (
+            <span className="badge-count">
+              {(pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0)}
+            </span>
+          )}
         </button>
       </nav>
 
@@ -795,6 +733,87 @@ export default function App() {
           onSaveAndInvite={isSupabaseConfigured && membership ? () => setShowInviteModal(true) : null}
           onClose={() => setShowSettingsModal(false)}
         />
+      )}
+
+      {showRequestsModal && (
+        <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setShowRequestsModal(false)}>
+          <div className="modal-content modal-lg">
+            <div className="modal-header">
+              <h3>🔔 Solicitudes pendientes</h3>
+              <button className="btn-close" aria-label="Cerrar" onClick={() => setShowRequestsModal(false)}>&times;</button>
+            </div>
+
+            {!pendingSettings && (data.changeRequests || []).length === 0 ? (
+              <p className="empty-state">No tienes solicitudes pendientes.</p>
+            ) : (
+              <div className="change-requests-list">
+                {pendingSettings && (
+                  <div className="change-request-item">
+                    <div className="change-request-info">
+                      <span>
+                        <strong>Condiciones:</strong> Propuesto por <strong>{pendingSettings.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name}</strong>
+                      </span>
+                      <span className="change-request-meta">
+                        {settings.parent1Name}: {pendingSettings.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {pendingSettings.approvals?.mom ? '✅' : '⏳'}
+                      </span>
+                    </div>
+                    <div className="change-request-actions">
+                      {pendingSettings.proposedBy === currentUser ? (
+                        <>
+                          <button className="btn btn-secondary btn-sm" onClick={() => { setShowRequestsModal(false); setShowSettingsModal(true); }}>
+                            Modificar
+                          </button>
+                          <button className="btn btn-danger btn-sm" onClick={() => setPendingSettings(null)}>
+                            Cancelar
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {!pendingSettings.approvals?.[currentUser] && (
+                            <button className="btn btn-primary btn-sm" onClick={handleApproveSettings}>
+                              Validar
+                            </button>
+                          )}
+                          <button className="btn btn-secondary btn-sm" onClick={() => { setShowRequestsModal(false); setShowSettingsModal(true); }}>
+                            Contrapropuesta
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {(data.changeRequests || []).map((req) => {
+                  const targetLabel = req.targetCustody === 'me' ? settings.parent1Name : req.targetCustody === 'mom' ? settings.parent2Name : req.targetCustody === 'shared' ? 'Compartido' : 'Sin asignar';
+                  const proposerLabel = req.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name;
+                  const userAlreadyApproved = Boolean(req.approvals?.[currentUser]);
+                  const [y, m, d] = req.dateKey.split('-');
+
+                  return (
+                    <div key={req.id} className="change-request-item">
+                      <div className="change-request-info">
+                        <strong>{`${d}/${m}/${y}`}</strong> → Cambiar a <strong>{targetLabel}</strong>
+                        <span className="change-request-meta">
+                          Propuesto por {proposerLabel} · {settings.parent1Name}: {req.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {req.approvals?.mom ? '✅' : '⏳'}
+                        </span>
+                      </div>
+                      <div className="change-request-actions">
+                        {!userAlreadyApproved && (
+                          <button className="btn btn-primary btn-sm" onClick={() => handleApproveChange(req.id)}>
+                            Validar
+                          </button>
+                        )}
+                        <button className="btn btn-danger btn-sm" onClick={() => handleRejectChange(req.id)}>
+                          Rechazar
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

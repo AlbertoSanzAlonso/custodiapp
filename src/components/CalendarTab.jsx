@@ -311,41 +311,6 @@ export default function CalendarTab({
         )}
       </section>
 
-      {changeRequests.length > 0 && (
-        <section className="change-requests-card">
-          <h3>Solicitudes de cambio pendientes ({changeRequests.length})</h3>
-          <div className="change-requests-list">
-            {changeRequests.map((req) => {
-              const targetLabel = req.targetCustody ? CUSTODY_LABELS[req.targetCustody] : 'Sin asignar';
-              const proposerLabel = req.proposedBy === 'me' ? CUSTODY_LABELS.me : CUSTODY_LABELS.mom;
-              const userAlreadyApproved = Boolean(req.approvals?.[currentUser]);
-              const [y, m, d] = req.dateKey.split('-');
-
-              return (
-                <div key={req.id} className="change-request-item">
-                  <div className="change-request-info">
-                    <strong>{`${d}/${m}/${y}`}</strong> → Cambiar a <strong>{targetLabel}</strong>
-                    <span className="change-request-meta">
-                      Propuesto por {proposerLabel} · {CUSTODY_LABELS.me}: {req.approvals?.me ? '✅' : '⏳'} · {CUSTODY_LABELS.mom}: {req.approvals?.mom ? '✅' : '⏳'}
-                    </span>
-                  </div>
-                  <div className="change-request-actions">
-                    {!userAlreadyApproved && (
-                      <button className="btn btn-primary btn-sm" onClick={() => onApproveChange(req.id)}>
-                        Validar
-                      </button>
-                    )}
-                    <button className="btn btn-danger btn-sm" onClick={() => onRejectChange(req.id)}>
-                      Rechazar
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       <section className="calendar-wrapper">
         <div className="calendar-weekdays">
           <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
