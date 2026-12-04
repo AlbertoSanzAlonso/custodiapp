@@ -140,6 +140,21 @@ export default function App() {
   }, [currentUser]);
 
   useEffect(() => {
+    if (!membership) return;
+    if (membership.role === 'parent1' || membership.role === 'me') {
+      setCurrentUser('me');
+    } else if (membership.role === 'parent2' || membership.role === 'mom') {
+      setCurrentUser('mom');
+    } else if (membership.display_name) {
+      const dn = membership.display_name.toLowerCase();
+      const p1 = (settings.parent1Name || 'alberto').toLowerCase().split(' ')[0];
+      const p2 = (settings.parent2Name || 'anabel').toLowerCase().split(' ')[0];
+      if (dn.includes(p2)) setCurrentUser('mom');
+      else if (dn.includes(p1)) setCurrentUser('me');
+    }
+  }, [membership, settings.parent1Name, settings.parent2Name]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch (e) {
