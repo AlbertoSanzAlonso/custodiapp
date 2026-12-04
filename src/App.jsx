@@ -484,8 +484,10 @@ export default function App() {
   };
 
   const handleAddPayment = (payment) => {
+    const validId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : payment.id;
     const newPayment = {
       ...payment,
+      id: validId,
       createdBy: currentUser,
       confirmedByReceiver: false
     };
@@ -502,6 +504,8 @@ export default function App() {
         concept: newPayment.concept,
         status: newPayment.status,
         note: newPayment.note || ''
+      }).then(({ error }) => {
+        if (error) console.error('Error guardando pago en Supabase:', error);
       });
     }
   };
