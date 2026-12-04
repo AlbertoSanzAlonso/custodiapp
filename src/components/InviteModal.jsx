@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase.js';
 export default function InviteModal({ familyId, currentUserRole, userId, onClose }) {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState(() => localStorage.getItem('noapp_partner_phone') || '');
+  const [showWhatsapp, setShowWhatsapp] = useState(false);
   const [inviteLink, setInviteLink] = useState('');
   const [pendingId, setPendingId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -127,48 +128,56 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
               value={inviteLink}
               onClick={(e) => e.target.select()}
             />
-            <div className="form-group">
-              <label htmlFor="invite-phone">Teléfono para WhatsApp (ej. 600112233 o 34600112233)</label>
-              <input
-                id="invite-phone"
-                type="tel"
-                placeholder="600112233"
-                value={phone}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setPhone(val);
-                  const digits = val.replace(/\D/g, '');
-                  if (digits) localStorage.setItem('noapp_partner_phone', digits.length === 9 ? `34${digits}` : digits);
-                }}
-              />
-            </div>
-            <div className="modal-footer" style={{ marginTop: '8px' }}>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopy}>
-                {copied ? '¡Copiado!' : 'Copiar enlace'}
+            <div className="invite-actions-grid">
+              <button type="button" className="btn btn-secondary" onClick={handleCopy}>
+                {copied ? '✅ ¡Copiado!' : '📋 Copiar enlace'}
+              </button>
+              <button
+                type="button"
+                className={`btn ${showWhatsapp ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setShowWhatsapp((s) => !s)}
+              >
+                💬 WhatsApp
               </button>
               <a
-                className="btn btn-secondary btn-sm"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  const digits = phone.replace(/\D/g, '');
-                  if (digits) localStorage.setItem('noapp_partner_phone', digits.length === 9 ? `34${digits}` : digits);
-                }}
-                href={(() => {
-                  const digits = phone.replace(/\D/g, '');
-                  const fullPhone = digits.length === 9 ? `34${digits}` : digits;
-                  return `https://wa.me/${fullPhone}?text=${encodeURIComponent(`Hola, te comparto desde CustodiApp este enlace para unirte a nuestro calendario familiar y gestionar días, eventos y pagos:\n${inviteLink}`)}`;
-                })()}
-              >
-                WhatsApp
-              </a>
-              <a
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary"
                 href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Invitación a CustodiApp')}&body=${encodeURIComponent(`Únete a nuestro calendario familiar en CustodiApp usando este enlace:\n\n${inviteLink}`)}`}
               >
-                Email
+                ✉️ Email
               </a>
             </div>
+
+            {showWhatsapp && (
+              <div className="form-group" style={{ marginTop: '4px' }}>
+                <label htmlFor="invite-phone">Teléfono para WhatsApp (ej. 600112233)</label>
+                <div className="addon-row">
+                  <input
+                    id="invite-phone"
+                    type="tel"
+                    placeholder="600112233"
+                    value={phone}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPhone(val);
+                      const digits = val.replace(/\D/g, '');
+                      if (digits) localStorage.setItem('noapp_partner_phone', digits.length === 9 ? `34${digits}` : digits);
+                    }}
+                  />
+                  <a
+                    className="btn btn-primary btn-sm"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={(() => {
+                      const digits = phone.replace(/\D/g, '');
+                      const fullPhone = digits.length === 9 ? `34${digits}` : digits;
+                      return `https://wa.me/${fullPhone}?text=${encodeURIComponent(`Hola, te comparto desde CustodiApp este enlace para unirte a nuestro calendario familiar y gestionar días, eventos y pagos:\n${inviteLink}`)}`;
+                    })()}
+                  >
+                    Enviar
+                  </a>
+                </div>
+              </div>
+            )}
             <button
               type="button"
               className="btn-link"
