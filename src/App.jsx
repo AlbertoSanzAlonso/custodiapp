@@ -704,7 +704,7 @@ export default function App() {
               <span>Solicitudes</span>
               {(() => {
                 const todayIso = new Date().toISOString().slice(0, 10);
-                const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser)).length;
+                const pendingPayCount = (data.payments || []).filter((p) => p.createdBy !== currentUser && (p.status === 'pending' || !p.confirmedByReceiver)).length;
                 const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
                 const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
                 return total > 0 ? (
@@ -844,16 +844,16 @@ export default function App() {
             </div>
 
             {(() => {
-              const pendingPayments = (data.payments || []).filter((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser));
+              const pendingPayments = (data.payments || []).filter((p) => p.createdBy !== currentUser && (p.status === 'pending' || !p.confirmedByReceiver));
               if (!pendingSettings && (data.changeRequests || []).length === 0 && pendingPayments.length === 0) {
                 return <p className="empty-state">No tienes solicitudes pendientes.</p>;
               }
               return null;
             })()}
-            {(pendingSettings || (data.changeRequests || []).length > 0 || (data.payments || []).some((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser))) && (
+            {(pendingSettings || (data.changeRequests || []).length > 0 || (data.payments || []).some((p) => p.createdBy !== currentUser && (p.status === 'pending' || !p.confirmedByReceiver))) && (
               <div className="change-requests-list">
                 {(data.payments || [])
-                  .filter((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser))
+                  .filter((p) => p.createdBy !== currentUser && (p.status === 'pending' || !p.confirmedByReceiver))
                   .map((p) => (
                     <div key={`pay-${p.id}`} className="change-request-item">
                       <div className="change-request-info">
