@@ -396,10 +396,11 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
                       min="0"
                       placeholder="€"
                       style={{ width: '90px' }}
-                      value={addon.amount}
+                      value={addon.amount === 0 || addon.amount === '' || addon.amount === undefined ? '' : addon.amount}
                       onChange={(e) => {
                         const next = [...(form.temporaryAddons || [])];
-                        next[idx] = { ...addon, amount: Number(e.target.value) || 0 };
+                        const val = e.target.value;
+                        next[idx] = { ...addon, amount: val === '' ? '' : Number(val) };
                         setForm({ ...form, temporaryAddons: next });
                       }}
                     />
