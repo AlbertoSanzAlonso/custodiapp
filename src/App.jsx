@@ -893,9 +893,15 @@ export default function App() {
                   return (
                     <div key={req.id} className="change-request-item">
                       <div className="change-request-info">
-                        <strong>{`${d}/${m}/${y}`}</strong> → Cambiar a <strong>{targetLabel}</strong>
+                        <span>
+                          <strong>{proposerLabel}</strong> propone pasar el <strong>{`${d}/${m}/${y}`}</strong> a <strong>{targetLabel}</strong>
+                          {req.compensationType === 'swap' && req.exchangeDate
+                            ? ` (a cambio del ${req.exchangeDate.split('-').reverse().join('/')})`
+                            : ' (queda a devolver)'}
+                        </span>
                         <span className="change-request-meta">
-                          Propuesto por {proposerLabel} · {settings.parent1Name}: {req.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {req.approvals?.mom ? '✅' : '⏳'}
+                          {settings.parent1Name}: {req.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {req.approvals?.mom ? '✅' : '⏳'}
+                          {req.reason ? ` · Motivo: ${req.reason}` : ''}
                         </span>
                       </div>
                       <div className="change-request-actions">
