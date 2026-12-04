@@ -288,14 +288,19 @@ export default function App() {
           : prev.changeRequests;
 
         const nextPayments = payRes.data
-          ? payRes.data.map((p) => ({
-              id: p.id,
-              date: p.date,
-              amount: Number(p.amount),
-              concept: p.concept,
-              status: p.status,
-              note: p.note || ''
-            }))
+          ? payRes.data.map((p) => {
+              const prevMatch = prev.payments.find((x) => x.id === p.id);
+              return {
+                id: p.id,
+                date: p.date,
+                amount: Number(p.amount),
+                concept: p.concept,
+                status: p.status,
+                note: p.note || '',
+                createdBy: p.created_by || prevMatch?.createdBy || 'me',
+                confirmedByReceiver: p.confirmed_by_receiver !== undefined ? Boolean(p.confirmed_by_receiver) : Boolean(prevMatch?.confirmedByReceiver)
+              };
+            })
           : prev.payments;
 
         return { days: nextDays, changeRequests: nextReqs, payments: nextPayments };
