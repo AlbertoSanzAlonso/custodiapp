@@ -639,33 +639,10 @@ export default function App() {
           <img src="/logo.png" alt="CustodiApp" className="app-logo mobile-only-logo" />
         </div>
 
-        <div className={`header-actions ${menuOpen ? 'open' : ''}`}>
-          {isSupabaseConfigured && session ? (
-            <>
-              {membership && (
-                <div style={{ width: '100%' }}>
-                  <span className="user-label">Conectado: <strong>{membership.display_name}</strong></span>
-                </div>
-              )}
-              {membership && canInvite && (
-                <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
-                  Invitar
-                </button>
-              )}
-              <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
-                Salir
-              </button>
-            </>
-          ) : (
-            <span className="user-label" title="Añade VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en Vercel para activar Login/Logout">
-              Modo local
-            </span>
-          )}
-          <button className="btn btn-secondary btn-sm" onClick={() => { setShowSettingsModal(true); setMenuOpen(false); }} title="Configurar días, nombres, vacaciones y manutención">
-            ⚙️ Condiciones
-          </button>
+        <div className="header-title desktop-only-logo" style={{ flexShrink: 0 }}>
+          <img src="/logo.png" alt="CustodiApp" className="app-logo" />
         </div>
-        <nav className="tabs" style={{ margin: 0, borderBottom: 'none', flex: '1 1 auto', justifyContent: 'center' }}>
+        <nav className="tabs" style={{ margin: 0, borderBottom: 'none', flex: '1 1 auto', justifyContent: 'center', gap: '6px' }}>
           <button
             className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
             onClick={() => setActiveTab('calendar')}
@@ -704,8 +681,31 @@ export default function App() {
             })()}
           </button>
         </nav>
-        <div className="header-title desktop-only-logo">
-          <img src="/logo.png" alt="CustodiApp" className="app-logo" />
+        <div className={`header-actions ${menuOpen ? 'open' : ''}`} style={{ flexShrink: 0, alignItems: 'center' }}>
+          {isSupabaseConfigured && session ? (
+            <>
+              {membership && (
+                <span className="user-label" style={{ whiteSpace: 'nowrap' }}>
+                  <strong>{membership.display_name}</strong>
+                </span>
+              )}
+              {membership && canInvite && (
+                <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
+                  Invitar
+                </button>
+              )}
+              <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
+                Salir
+              </button>
+            </>
+          ) : (
+            <span className="user-label" title="Añade VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en Vercel para activar Login/Logout">
+              Modo local
+            </span>
+          )}
+          <button className="btn btn-secondary btn-sm" onClick={() => { setShowSettingsModal(true); setMenuOpen(false); }} title="Configurar días, nombres, vacaciones y manutención">
+            ⚙️ Condiciones
+          </button>
         </div>
       </header>
 
