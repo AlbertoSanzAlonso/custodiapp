@@ -640,24 +640,6 @@ export default function App() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: '1 1 auto', alignItems: 'flex-start' }}>
-          <div className={`header-actions ${menuOpen ? 'open' : ''}`} style={{ alignItems: 'center', justifyContent: 'flex-start' }}>
-            {isSupabaseConfigured && session ? (
-              <>
-                {membership && canInvite && (
-                  <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
-                    Invitar
-                  </button>
-                )}
-                <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
-                  Salir
-                </button>
-              </>
-            ) : null}
-            <button className="btn btn-secondary btn-sm" onClick={() => { setShowSettingsModal(true); setMenuOpen(false); }} title="Configurar días, nombres, vacaciones y manutención">
-              ⚙️ Condiciones
-            </button>
-          </div>
-
           <nav className="tabs" style={{ margin: 0, borderBottom: 'none', justifyContent: 'flex-start', gap: '6px' }}>
             <button
               className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
@@ -697,6 +679,24 @@ export default function App() {
               })()}
             </button>
           </nav>
+
+          <div className={`header-actions ${menuOpen ? 'open' : ''}`} style={{ alignItems: 'center', justifyContent: 'flex-start' }}>
+            {isSupabaseConfigured && session ? (
+              <>
+                {membership && canInvite && (
+                  <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
+                    Invitar
+                  </button>
+                )}
+                <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
+                  Salir
+                </button>
+              </>
+            ) : null}
+            <button className="btn btn-secondary btn-sm" onClick={() => { setShowSettingsModal(true); setMenuOpen(false); }} title="Configurar días, nombres, vacaciones y manutención">
+              ⚙️ Condiciones
+            </button>
+          </div>
         </div>
 
         <div className="header-title desktop-only-logo" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
