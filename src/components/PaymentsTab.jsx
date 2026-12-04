@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { sendAppEmail } from '../lib/email.js';
 
 function formatCurrency(num) {
   return new Intl.NumberFormat('es-ES', {
@@ -102,7 +103,22 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
       window.open(`https://wa.me/${savedPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     }
     if (notifyVia === 'email' || notifyVia === 'both') {
-      window.location.href = `mailto:?subject=${encodeURIComponent(`CustodiApp: Pago de ${finalConcept}`)}&body=${encodeURIComponent(msg)}`;
+      let partnerEmail = localStorage.getItem('noapp_partner_email') || '';
+      if (!partnerEmail) {
+        partnerEmail = window.prompt('Email del otro progenitor para enviar el aviso (se guardará):') || '';
+        if (partnerEmail.trim()) localStorage.setItem('noapp_partner_email', partnerEmail.trim());
+      }
+      if (partnerEmail.trim()) {
+        sendAppEmail({
+          to: partnerEmail.trim(),
+          subject: `CustodiApp: Pago de ${finalConcept}`,
+          text: msg
+        }).then((ok) => {
+          if (!ok) {
+            window.location.href = `mailto:${encodeURIComponent(partnerEmail.trim())}?subject=${encodeURIComponent(`CustodiApp: Pago de ${finalConcept}`)}&body=${encodeURIComponent(msg)}`;
+          }
+        });
+      }
     }
 
     setAmount('');

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { sendAppEmail } from '../lib/email.js';
 
 export default function ChangeProposalModal({
   dateKey,
@@ -47,7 +48,22 @@ export default function ChangeProposalModal({
       if (fullPhone) localStorage.setItem('noapp_partner_phone', fullPhone);
       window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     } else if (notifyVia === 'email') {
-      window.location.href = `mailto:?subject=${encodeURIComponent('CustodiApp: Solicitud de cambio')}&body=${encodeURIComponent(msg)}`;
+      let partnerEmail = localStorage.getItem('noapp_partner_email') || '';
+      if (!partnerEmail) {
+        partnerEmail = window.prompt('Email del otro progenitor para enviar el aviso (se guardará):') || '';
+        if (partnerEmail.trim()) localStorage.setItem('noapp_partner_email', partnerEmail.trim());
+      }
+      if (partnerEmail.trim()) {
+        sendAppEmail({
+          to: partnerEmail.trim(),
+          subject: 'CustodiApp: Solicitud de cambio',
+          text: msg
+        }).then((ok) => {
+          if (!ok) {
+            window.location.href = `mailto:${encodeURIComponent(partnerEmail.trim())}?subject=${encodeURIComponent('CustodiApp: Solicitud de cambio')}&body=${encodeURIComponent(msg)}`;
+          }
+        });
+      }
     }
 
     onClose();
