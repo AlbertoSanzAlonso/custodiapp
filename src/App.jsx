@@ -639,7 +639,7 @@ export default function App() {
           <img src="/logo.png" alt="CustodiApp" className="app-logo mobile-only-logo" />
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: '1 1 auto', alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: '1 1 auto', alignItems: 'flex-start', alignSelf: 'stretch', justifyContent: 'space-between' }}>
           <nav className="tabs" style={{ margin: 0, borderBottom: 'none', justifyContent: 'flex-start', gap: '6px' }}>
             <button
               className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
