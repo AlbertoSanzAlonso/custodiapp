@@ -609,12 +609,14 @@ export default function App() {
           {isSupabaseConfigured && session ? (
             <>
               {membership && (
-                <>
+                <div style={{ width: '100%' }}>
                   <span className="user-label">Conectado: <strong>{membership.display_name}</strong></span>
-                  <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
-                    Invitar
-                  </button>
-                </>
+                </div>
+              )}
+              {membership && (
+                <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
+                  Invitar
+                </button>
               )}
               <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
                 Salir
