@@ -513,30 +513,16 @@ export default function App() {
         <div className="header-actions">
           {isSupabaseConfigured && membership ? (
             <>
-              <span className="user-label">Hola, {membership.display_name}</span>
+              <span className="user-label">Conectado: <strong>{membership.display_name}</strong></span>
               <button className="btn btn-primary btn-sm" onClick={() => setShowInviteModal(true)}>
                 Invitar progenitor
               </button>
               <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
-                Salir
+                Cerrar sesión
               </button>
             </>
           ) : (
-            <div className="user-switcher" role="group" aria-label="Usuario conectado">
-              <span className="user-label">Conectado:</span>
-              <button
-                className={`btn btn-sm ${currentUser === 'me' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setCurrentUser('me')}
-              >
-                Alberto
-              </button>
-              <button
-                className={`btn btn-sm ${currentUser === 'mom' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setCurrentUser('mom')}
-              >
-                Anabel
-              </button>
-            </div>
+            <span className="user-label">Modo local (sin Supabase)</span>
           )}
           <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)} title="Configurar días, nombres, vacaciones y manutención">
             ⚙️ Condiciones
