@@ -56,6 +56,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [membership, setMembership] = useState(null); // { family_id, role, display_name }
+  const [membershipLoading, setMembershipLoading] = useState(isSupabaseConfigured);
   const [familyName, setFamilyName] = useState('');
   const [selectedRole, setSelectedRole] = useState('me');
   const [familyError, setFamilyError] = useState('');
@@ -154,53 +155,59 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !session?.user) {
       setMembership(null);
+      setMembershipLoading(false);
       return;
     }
 
+    setMembershipLoading(true);
     async function loadOrAcceptInvite() {
-      const userId = session.user.id;
-      const displayName = session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Padre/Madre';
+      try {
+        const userId = session.user.id;
+        const displayName = session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Padre/Madre';
 
-      // 1. Si hay token de invitación en la URL, aceptarla
-      if (inviteToken) {
-        const { data: inv } = await supabase
-          .from('family_invitations')
-          .select('*')
-          .eq('token', inviteToken)
-          .eq('status', 'pending')
-          .maybeSingle();
-
-        if (inv) {
-          await supabase.from('family_members').upsert({
-            family_id: inv.family_id,
-            user_id: userId,
-            role: inv.role,
-            display_name: displayName,
-            email: session.user.email
-          });
-          await supabase.from('family_invitations').update({ status: 'accepted' }).eq('id', inv.id);
-          window.history.replaceState({}, '', window.location.pathname);
-        }
-      }
-
-      // 2. Buscar membresía actual
-      const { data: member } = await supabase
-        .from('family_members')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (member) {
-        setMembership(member);
-        setCurrentUser(member.role);
+        // 1. Si hay token de invitación en la URL, aceptarla
         if (inviteToken) {
-          const isAlbertoAnabel =
-            settings.parent1Name?.toLowerCase() === 'alberto' &&
-            settings.parent2Name?.toLowerCase() === 'anabel';
-          if (!isAlbertoAnabel) {
-            setShowSettingsModal(true);
+          const { data: inv } = await supabase
+            .from('family_invitations')
+            .select('*')
+            .eq('token', inviteToken)
+            .eq('status', 'pending')
+            .maybeSingle();
+
+          if (inv) {
+            await supabase.from('family_members').upsert({
+              family_id: inv.family_id,
+              user_id: userId,
+              role: inv.role,
+              display_name: displayName,
+              email: session.user.email
+            });
+            await supabase.from('family_invitations').update({ status: 'accepted' }).eq('id', inv.id);
+            window.history.replaceState({}, '', window.location.pathname);
           }
         }
+
+        // 2. Buscar membresía actual
+        const { data: member } = await supabase
+          .from('family_members')
+          .select('*')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (member) {
+          setMembership(member);
+          setCurrentUser(member.role);
+          if (inviteToken) {
+            const isAlbertoAnabel =
+              settings.parent1Name?.toLowerCase() === 'alberto' &&
+              settings.parent2Name?.toLowerCase() === 'anabel';
+            if (!isAlbertoAnabel) {
+              setShowSettingsModal(true);
+            }
+          }
+        }
+      } finally {
+        setMembershipLoading(false);
       }
     }
 
@@ -540,8 +547,8 @@ export default function App() {
 
   // Si Supabase está configurado: mostrar AuthScreen si no hay sesión, o Crear Familia si no tiene familia aún
   if (isSupabaseConfigured) {
-    if (authLoading) {
-      return <div className="auth-container"><p>Cargando sesión...</p></div>;
+    if (authLoading || (session && membershipLoading)) {
+      return <div className="auth-container"><p>Cargando...</p></div>;
     }
     if (!session) {
       return <AuthScreen inviteToken={inviteToken} />;
