@@ -1,24 +1,22 @@
 import { useState } from 'react';
 import NoteModal from './NoteModal.jsx';
+import { DEFAULT_SETTINGS } from './SettingsModal.jsx';
 
 const MONTHS_ES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
 ];
 
-const CUSTODY_LABELS = {
-  me: 'Alberto',
-  mom: 'Anabel',
-  shared: 'Compartido'
-};
-
 function formatDateKey(year, month, day) {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-// Fin de semana de referencia: 5 y 6 de diciembre de 2026 -> Alberto ('me')
-const ANCHOR_SATURDAY_UTC = Date.UTC(2026, 11, 5);
 const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
+
+function getAnchorSaturdayUtc(settings = DEFAULT_SETTINGS) {
+  const [y, m, d] = (settings.anchorSaturday || '2026-12-05').split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
 
 function getEasterSundayUtc(year) {
   const a = year % 19;
@@ -39,15 +37,7 @@ function getEasterSundayUtc(year) {
 }
 
 const FIXED_SPAIN_HOLIDAYS = new Set([
-  '01-01', // Año Nuevo
-  '01-06', // Epifanía / Reyes
-  '05-01', // Fiesta del Trabajo
-  '08-15', // Asunción de la Virgen
-  '10-12', // Fiesta Nacional de España
-  '11-01', // Todos los Santos
-  '12-06', // Día de la Constitución
-  '12-08', // Inmaculada Concepción
-  '12-25'  // Navidad
+  '01-01', '01-06', '05-01', '08-15', '10-12', '11-01', '12-06', '12-08', '12-25'
 ]);
 
 export function isSpainHolidayUtc(dateUtc) {
@@ -62,21 +52,23 @@ export function isSpainHolidayUtc(dateUtc) {
   return dateUtc === goodFridayUtc || dateUtc === holyThursdayUtc;
 }
 
-function getWeekendOwnerBySaturdayUtc(saturdayUtc) {
-  const weeksDiff = Math.round((saturdayUtc - ANCHOR_SATURDAY_UTC) / MS_PER_WEEK);
-  return Math.abs(weeksDiff % 2) === 0 ? 'me' : 'mom';
+function getWeekendOwnerBySaturdayUtc(saturdayUtc, settings = DEFAULT_SETTINGS) {
+  const anchorUtc = getAnchorSaturdayUtc(settings);
+  const anchorOwner = settings.anchorOwner || 'me';
+  const otherOwner = anchorOwner === 'me' ? 'mom' : 'me';
+  const weeksDiff = Math.round((saturdayUtc - anchorUtc) / MS_PER_WEEK);
+  return Math.abs(weeksDiff % 2) === 0 ? anchorOwner : otherOwner;
 }
 
-export function getVacationInfo(year, month, day) {
+export function getVacationInfo(year, month, day, settings = DEFAULT_SETTINGS) {
   const dateUtc = Date.UTC(year, month, day);
   const ONE_DAY = 24 * 60 * 60 * 1000;
-  // En 2026 (año par): Alberto = 'me', Anabel = 'mom'. En años impares se alterna.
+  const evenStart = settings.vacationStart2026 || 'me';
+  const oddStart = evenStart === 'me' ? 'mom' : 'me';
   const isEvenYear = year % 2 === 0;
-  const firstTurn = isEvenYear ? 'me' : 'mom';
-  const secondTurn = isEvenYear ? 'mom' : 'me';
+  const firstTurn = isEvenYear ? evenStart : oddStart;
+  const secondTurn = firstTurn === 'me' ? 'mom' : 'me';
 
-  // Semana Santa: desde el sábado anterior al Domingo de Ramos (easter - 8d) hasta Miércoles Santo (easter - 4d) -> firstTurn
-  // Desde Jueves Santo (easter - 3d) hasta Lunes de Pascua (easter + 1d) -> secondTurn
   const easterUtc = getEasterSundayUtc(year);
   if (dateUtc >= easterUtc - 8 * ONE_DAY && dateUtc <= easterUtc - 4 * ONE_DAY) {
     return { owner: firstTurn, label: 'Vacaciones' };
@@ -85,77 +77,63 @@ export function getVacationInfo(year, month, day) {
     return { owner: secondTurn, label: 'Vacaciones' };
   }
 
-  // Navidad: 23-31 dic -> firstTurn; 1-7 ene -> secondTurn (según el año de inicio de las navidades)
-  if (month === 11 && day >= 23) {
-    return { owner: firstTurn, label: 'Vacaciones' };
-  }
+  if (month === 11 && day >= 23) return { owner: firstTurn, label: 'Vacaciones' };
   if (month === 0 && day <= 7) {
-    const prevYearEven = (year - 1) % 2 === 0;
-    return { owner: prevYearEven ? 'mom' : 'me', label: 'Vacaciones' };
+    const prevFirst = (year - 1) % 2 === 0 ? evenStart : oddStart;
+    return { owner: prevFirst === 'me' ? 'mom' : 'me', label: 'Vacaciones' };
   }
 
-  // Verano:
-  // Salida del cole (23 jun) - 30 jun -> firstTurn
-  if (month === 5 && day >= 23) {
-    return { owner: firstTurn, label: 'Vacaciones' };
-  }
-  // Julio: 1-15 -> firstTurn, 16-31 -> secondTurn
-  if (month === 6) {
-    return { owner: day <= 15 ? firstTurn : secondTurn, label: 'Vacaciones' };
-  }
-  // Agosto: 1-15 -> firstTurn, 16-31 -> secondTurn
-  if (month === 7) {
-    return { owner: day <= 15 ? firstTurn : secondTurn, label: 'Vacaciones' };
-  }
-  // Septiembre: 1-7 (hasta entrada al cole) -> secondTurn
-  if (month === 8 && day <= 7) {
-    return { owner: secondTurn, label: 'Vacaciones' };
-  }
+  if (month === 5 && day >= 23) return { owner: firstTurn, label: 'Vacaciones' };
+  if (month === 6) return { owner: day <= 15 ? firstTurn : secondTurn, label: 'Vacaciones' };
+  if (month === 7) return { owner: day <= 15 ? firstTurn : secondTurn, label: 'Vacaciones' };
+  if (month === 8 && day <= 7) return { owner: secondTurn, label: 'Vacaciones' };
 
   return null;
 }
 
-export function getAlternatingWeekendCustody(year, month, day) {
-  // Las vacaciones tienen prioridad sobre el reparto semanal normal
-  const vacation = getVacationInfo(year, month, day);
+export function getAlternatingWeekendCustody(year, month, day, settings = DEFAULT_SETTINGS) {
+  const vacation = getVacationInfo(year, month, day, settings);
   if (vacation) return vacation.owner;
 
   const dateUtc = Date.UTC(year, month, day);
-  const dayOfWeek = new Date(dateUtc).getUTCDay(); // 0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb
+  const dayOfWeek = new Date(dateUtc).getUTCDay();
   const ONE_DAY = 24 * 60 * 60 * 1000;
 
-  // Viernes (5), Sábado (6) y Domingo (0): según a quién le toque ese fin de semana
-  if (dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0) {
-    const offsetDays = dayOfWeek === 5 ? 1 : dayOfWeek === 0 ? -1 : 0;
-    return getWeekendOwnerBySaturdayUtc(dateUtc + offsetDays * ONE_DAY);
+  if (dayOfWeek === 6 || dayOfWeek === 0) {
+    const offsetDays = dayOfWeek === 0 ? -1 : 0;
+    return getWeekendOwnerBySaturdayUtc(dateUtc + offsetDays * ONE_DAY, settings);
   }
 
-  // Si es festivo en España, comprobar si es consecutivo previo o posterior a un fin de semana
-  if (isSpainHolidayUtc(dateUtc)) {
+  if (settings.holidayFollowsWeekend && isSpainHolidayUtc(dateUtc)) {
     let fwd = dateUtc + ONE_DAY;
     while (isSpainHolidayUtc(fwd)) {
       const fwdDow = new Date(fwd).getUTCDay();
-      if (fwdDow === 5) return getWeekendOwnerBySaturdayUtc(fwd + ONE_DAY);
-      if (fwdDow === 6) return getWeekendOwnerBySaturdayUtc(fwd);
+      if (fwdDow === 5 && settings.weekdaySchedule?.[5] === 'weekend') return getWeekendOwnerBySaturdayUtc(fwd + ONE_DAY, settings);
+      if (fwdDow === 6) return getWeekendOwnerBySaturdayUtc(fwd, settings);
       fwd += ONE_DAY;
     }
-    if (new Date(fwd).getUTCDay() === 5) return getWeekendOwnerBySaturdayUtc(fwd + ONE_DAY);
-    if (new Date(fwd).getUTCDay() === 6) return getWeekendOwnerBySaturdayUtc(fwd);
+    const fwdDow = new Date(fwd).getUTCDay();
+    if (fwdDow === 5 && settings.weekdaySchedule?.[5] === 'weekend') return getWeekendOwnerBySaturdayUtc(fwd + ONE_DAY, settings);
+    if (fwdDow === 6) return getWeekendOwnerBySaturdayUtc(fwd, settings);
 
     let bwd = dateUtc - ONE_DAY;
     while (isSpainHolidayUtc(bwd)) {
       const bwdDow = new Date(bwd).getUTCDay();
-      if (bwdDow === 0) return getWeekendOwnerBySaturdayUtc(bwd - ONE_DAY);
-      if (bwdDow === 6) return getWeekendOwnerBySaturdayUtc(bwd);
+      if (bwdDow === 0) return getWeekendOwnerBySaturdayUtc(bwd - ONE_DAY, settings);
+      if (bwdDow === 6) return getWeekendOwnerBySaturdayUtc(bwd, settings);
       bwd -= ONE_DAY;
     }
-    if (new Date(bwd).getUTCDay() === 0) return getWeekendOwnerBySaturdayUtc(bwd - ONE_DAY);
-    if (new Date(bwd).getUTCDay() === 6) return getWeekendOwnerBySaturdayUtc(bwd);
+    const bwdDow = new Date(bwd).getUTCDay();
+    if (bwdDow === 0) return getWeekendOwnerBySaturdayUtc(bwd - ONE_DAY, settings);
+    if (bwdDow === 6) return getWeekendOwnerBySaturdayUtc(bwd, settings);
   }
 
-  if (dayOfWeek === 1 || dayOfWeek === 3) return 'mom'; // Lunes y Miércoles: Anabel
-  if (dayOfWeek === 2 || dayOfWeek === 4) return 'me';  // Martes y Jueves: Alberto
-  return null;
+  const rule = settings.weekdaySchedule?.[dayOfWeek];
+  if (rule === 'weekend') {
+    const offsetDays = dayOfWeek === 5 ? 1 : 0;
+    return getWeekendOwnerBySaturdayUtc(dateUtc + offsetDays * ONE_DAY, settings);
+  }
+  return rule || null;
 }
 
 export default function CalendarTab({
@@ -165,8 +143,15 @@ export default function CalendarTab({
   changeRequests = [],
   onProposeChange,
   onApproveChange,
-  onRejectChange
+  onRejectChange,
+  settings = DEFAULT_SETTINGS
 }) {
+  const CUSTODY_LABELS = {
+    me: settings.parent1Name || 'Progenitor 1',
+    mom: settings.parent2Name || 'Progenitor 2',
+    shared: 'Compartido'
+  };
+
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
@@ -185,8 +170,8 @@ export default function CalendarTab({
   let monthMe = 0, monthMom = 0, monthShared = 0;
   for (let d = 1; d <= daysInMonth; d++) {
     const key = formatDateKey(viewYear, viewMonth, d);
-    const vacation = getVacationInfo(viewYear, viewMonth, d);
-    const c = vacation ? vacation.owner : (days[key]?.custody ?? getAlternatingWeekendCustody(viewYear, viewMonth, d));
+    const vacation = getVacationInfo(viewYear, viewMonth, d, settings);
+    const c = vacation ? vacation.owner : (days[key]?.custody ?? getAlternatingWeekendCustody(viewYear, viewMonth, d, settings));
     if (c === 'me') monthMe++;
     else if (c === 'mom') monthMom++;
     else if (c === 'shared') monthShared++;
@@ -252,12 +237,12 @@ export default function CalendarTab({
     <main>
       <section className="stats-grid">
         <div className="stat-card stat-me">
-          <span className="stat-label">Alberto (Mes)</span>
+          <span className="stat-label">{CUSTODY_LABELS.me} (Mes)</span>
           <span className="stat-value">{monthMe}</span>
           <span className="stat-sub">{mePct}% del mes</span>
         </div>
         <div className="stat-card stat-mom">
-          <span className="stat-label">Anabel (Mes)</span>
+          <span className="stat-label">{CUSTODY_LABELS.mom} (Mes)</span>
           <span className="stat-value">{monthMom}</span>
           <span className="stat-sub">{momPct}% del mes</span>
         </div>
@@ -270,7 +255,7 @@ export default function CalendarTab({
           <span className="stat-label">Resumen {viewYear}</span>
           <span className="stat-value">{yearMe} / {yearMom}</span>
           <span className="stat-sub">
-            {yearTotal ? `${yearMePct}% Alberto (${yearShared} comp.)` : 'Sin días registrados'}
+            {yearTotal ? `${yearMePct}% ${CUSTODY_LABELS.me} (${yearShared} comp.)` : 'Sin días registrados'}
           </span>
         </div>
       </section>
@@ -325,8 +310,8 @@ export default function CalendarTab({
           <span className="brush-title">Asignar:</span>
           {[
             { id: 'cycle', label: 'Rotar' },
-            { id: 'me', label: 'Alberto', dot: 'dot-me' },
-            { id: 'mom', label: 'Anabel', dot: 'dot-mom' },
+            { id: 'me', label: CUSTODY_LABELS.me, dot: 'dot-me' },
+            { id: 'mom', label: CUSTODY_LABELS.mom, dot: 'dot-mom' },
             { id: 'shared', label: 'Compartido', dot: 'dot-shared' },
             { id: 'none', label: 'Borrar' }
           ].map((b) => (
@@ -348,7 +333,7 @@ export default function CalendarTab({
           <div className="change-requests-list">
             {changeRequests.map((req) => {
               const targetLabel = req.targetCustody ? CUSTODY_LABELS[req.targetCustody] : 'Sin asignar';
-              const proposerLabel = req.proposedBy === 'me' ? 'Alberto' : 'Anabel';
+              const proposerLabel = req.proposedBy === 'me' ? CUSTODY_LABELS.me : CUSTODY_LABELS.mom;
               const userAlreadyApproved = Boolean(req.approvals?.[currentUser]);
               const [y, m, d] = req.dateKey.split('-');
 
@@ -357,7 +342,7 @@ export default function CalendarTab({
                   <div className="change-request-info">
                     <strong>{`${d}/${m}/${y}`}</strong> → Cambiar a <strong>{targetLabel}</strong>
                     <span className="change-request-meta">
-                      Propuesto por {proposerLabel} · Alberto: {req.approvals?.me ? '✅' : '⏳'} · Anabel: {req.approvals?.mom ? '✅' : '⏳'}
+                      Propuesto por {proposerLabel} · {CUSTODY_LABELS.me}: {req.approvals?.me ? '✅' : '⏳'} · {CUSTODY_LABELS.mom}: {req.approvals?.mom ? '✅' : '⏳'}
                     </span>
                   </div>
                   <div className="change-request-actions">
@@ -392,8 +377,8 @@ export default function CalendarTab({
             const dayData = days[dateKey] || {};
             const dateUtc = Date.UTC(viewYear, viewMonth, day);
             const isHoliday = isSpainHolidayUtc(dateUtc);
-            const vacation = getVacationInfo(viewYear, viewMonth, day);
-            const custody = vacation ? vacation.owner : (dayData.custody ?? getAlternatingWeekendCustody(viewYear, viewMonth, day));
+            const vacation = getVacationInfo(viewYear, viewMonth, day, settings);
+            const custody = vacation ? vacation.owner : (dayData.custody ?? getAlternatingWeekendCustody(viewYear, viewMonth, day, settings));
             const note = dayData.note || '';
             const dow = new Date(dateUtc).getUTCDay();
             const isSchoolDay = dow >= 1 && dow <= 5 && !isHoliday && !vacation;

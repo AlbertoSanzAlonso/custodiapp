@@ -3,6 +3,7 @@ import CalendarTab, { getAlternatingWeekendCustody } from './components/Calendar
 import PaymentsTab from './components/PaymentsTab.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
 import InviteModal from './components/InviteModal.jsx';
+import SettingsModal, { DEFAULT_SETTINGS } from './components/SettingsModal.jsx';
 import { supabase, isSupabaseConfigured } from './lib/supabase.js';
 
 const STORAGE_KEY = 'noapp_custody_v1';
@@ -55,6 +56,19 @@ export default function App() {
   const [familyName, setFamilyName] = useState('');
   const [selectedRole, setSelectedRole] = useState('me');
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [settings, setSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('noapp_settings_v1');
+      return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('noapp_settings_v1', JSON.stringify(settings));
+  }, [settings]);
 
   const inviteToken = new URLSearchParams(window.location.search).get('invite');
 
@@ -488,6 +502,9 @@ export default function App() {
               </button>
             </div>
           )}
+          <button className="btn btn-secondary btn-sm" onClick={() => setShowSettingsModal(true)} title="Configurar días, nombres, vacaciones y manutención">
+            ⚙️ Condiciones
+          </button>
           <button className="btn btn-secondary btn-sm" onClick={handleExportJson} title="Descargar copia de seguridad">
             Exportar JSON
           </button>
@@ -522,6 +539,7 @@ export default function App() {
           onProposeChange={handleProposeChange}
           onApproveChange={handleApproveChange}
           onRejectChange={handleRejectChange}
+          settings={settings}
         />
       ) : (
         <PaymentsTab
@@ -538,6 +556,14 @@ export default function App() {
           currentUserRole={membership.role}
           userId={session.user.id}
           onClose={() => setShowInviteModal(false)}
+        />
+      )}
+
+      {showSettingsModal && (
+        <SettingsModal
+          settings={settings}
+          onSave={setSettings}
+          onClose={() => setShowSettingsModal(false)}
         />
       )}
     </div>
