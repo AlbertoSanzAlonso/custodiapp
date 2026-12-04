@@ -42,9 +42,10 @@ export default function ChangeProposalModal({
     const msg = `Hola, he solicitado un cambio en CustodiApp para el ${d}/${m}/${y} (pasar a ${targetName})${reason.trim() ? `. Motivo: ${reason.trim()}` : ''}. Entra en la app para validarlo:\n${window.location.origin}`;
 
     if (notifyVia === 'whatsapp') {
-      const cleanPhone = phone.replace(/\D/g, '');
-      if (cleanPhone) localStorage.setItem('noapp_partner_phone', cleanPhone);
-      window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+      const digits = phone.replace(/\D/g, '');
+      const fullPhone = digits.length === 9 ? `34${digits}` : digits;
+      if (fullPhone) localStorage.setItem('noapp_partner_phone', fullPhone);
+      window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     } else if (notifyVia === 'email') {
       window.location.href = `mailto:?subject=${encodeURIComponent('CustodiApp: Solicitud de cambio')}&body=${encodeURIComponent(msg)}`;
     }

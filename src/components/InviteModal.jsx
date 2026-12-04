@@ -128,13 +128,18 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
               onClick={(e) => e.target.select()}
             />
             <div className="form-group">
-              <label htmlFor="invite-phone">Teléfono para WhatsApp (con prefijo, ej. 34600112233)</label>
+              <label htmlFor="invite-phone">Teléfono para WhatsApp (ej. 600112233 o 34600112233)</label>
               <input
                 id="invite-phone"
                 type="tel"
-                placeholder="34600112233"
+                placeholder="600112233"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPhone(val);
+                  const digits = val.replace(/\D/g, '');
+                  if (digits) localStorage.setItem('noapp_partner_phone', digits.length === 9 ? `34${digits}` : digits);
+                }}
               />
             </div>
             <div className="modal-footer" style={{ marginTop: '8px' }}>
@@ -145,7 +150,15 @@ export default function InviteModal({ familyId, currentUserRole, userId, onClose
                 className="btn btn-secondary btn-sm"
                 target="_blank"
                 rel="noopener noreferrer"
-                href={`https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola, te comparto desde CustodiApp este enlace para unirte a nuestro calendario familiar y gestionar días, eventos y pagos:\n${inviteLink}`)}`}
+                onClick={() => {
+                  const digits = phone.replace(/\D/g, '');
+                  if (digits) localStorage.setItem('noapp_partner_phone', digits.length === 9 ? `34${digits}` : digits);
+                }}
+                href={(() => {
+                  const digits = phone.replace(/\D/g, '');
+                  const fullPhone = digits.length === 9 ? `34${digits}` : digits;
+                  return `https://wa.me/${fullPhone}?text=${encodeURIComponent(`Hola, te comparto desde CustodiApp este enlace para unirte a nuestro calendario familiar y gestionar días, eventos y pagos:\n${inviteLink}`)}`;
+                })()}
               >
                 WhatsApp
               </a>
