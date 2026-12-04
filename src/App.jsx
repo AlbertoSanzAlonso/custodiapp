@@ -675,7 +675,14 @@ export default function App() {
                 const pendingPayCount = (data.payments || []).filter((p) => p.status === 'pending' || (!p.confirmedByReceiver && p.createdBy !== currentUser)).length;
                 const activeEvCount = (data.events || []).filter((ev) => ev.date >= todayIso && !dismissedNotices.includes(ev.id)).length;
                 const total = (pendingSettings ? 1 : 0) + (data.changeRequests?.length || 0) + pendingPayCount + activeEvCount;
-                return total > 0 ? <span className="badge-count">{total}</span> : null;
+                return total > 0 ? (
+                  <span
+                    className="badge-count"
+                    style={{ background: '#ef4444', color: '#fff' }}
+                  >
+                    {total}
+                  </span>
+                ) : null;
               })()}
             </button>
           </nav>
