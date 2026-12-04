@@ -699,6 +699,8 @@ export default function App() {
       {activeTab === 'events' && (
         <EventsTab
           events={data.events || []}
+          settings={settings}
+          currentUser={currentUser}
           parent1Name={settings.parent1Name}
           parent2Name={settings.parent2Name}
           onAddEvent={(ev) => setData((prev) => ({ ...prev, events: [...(prev.events || []), ev] }))}
@@ -706,6 +708,12 @@ export default function App() {
             setData((prev) => ({
               ...prev,
               events: (prev.events || []).map((ev) => (ev.id === id ? { ...ev, paid: !ev.paid } : ev))
+            }))
+          }
+          onRespondPermission={(id, status) =>
+            setData((prev) => ({
+              ...prev,
+              events: (prev.events || []).map((ev) => (ev.id === id ? { ...ev, permissionStatus: status } : ev))
             }))
           }
           onDeleteEvent={(id) =>

@@ -27,6 +27,7 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
   const [customConcept, setCustomConcept] = useState('');
   const [childId, setChildId] = useState('all');
   const [status, setStatus] = useState('paid');
+  const [notifyVia, setNotifyVia] = useState('whatsapp'); // 'whatsapp' | 'email' | 'both' | 'none'
   const [note, setNote] = useState('');
 
   const [yearFilter, setYearFilter] = useState('all');
@@ -94,6 +95,16 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
       status,
       note: note.trim()
     });
+
+    const msg = `👋 ¡Hola! He registrado un pago en *CustodiApp*:\n💶 *${formatCurrency(num)}* (${finalConcept})\n📅 Fecha: ${date.split('-').reverse().join('/')}\n\nEntra en la app para confirmar que lo has visto:\n${window.location.origin}`;
+    if (notifyVia === 'whatsapp' || notifyVia === 'both') {
+      const savedPhone = localStorage.getItem('noapp_partner_phone') || '';
+      window.open(`https://wa.me/${savedPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+    if (notifyVia === 'email' || notifyVia === 'both') {
+      window.location.href = `mailto:?subject=${encodeURIComponent(`CustodiApp: Pago de ${finalConcept}`)}&body=${encodeURIComponent(msg)}`;
+    }
+
     setAmount('');
     setCustomConcept('');
     setNote('');
@@ -223,6 +234,15 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
             <select id="pay-status" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="paid">Pagado</option>
               <option value="pending">Pendiente</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="pay-notify">Avisar por</label>
+            <select id="pay-notify" value={notifyVia} onChange={(e) => setNotifyVia(e.target.value)}>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">Correo electrónico</option>
+              <option value="both">Ambos (WhatsApp + Correo)</option>
+              <option value="none">No avisar</option>
             </select>
           </div>
           <div className="form-group form-group-wide">

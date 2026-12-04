@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { getAlternatingWeekendCustody } from './CalendarTab.jsx';
 
 function formatCurrency(num) {
   return new Intl.NumberFormat('es-ES', {
@@ -9,10 +10,13 @@ function formatCurrency(num) {
 
 export default function EventsTab({
   events,
+  settings,
+  currentUser = 'me',
   parent1Name = 'Progenitor 1',
   parent2Name = 'Progenitor 2',
   onAddEvent,
   onTogglePaid,
+  onRespondPermission,
   onDeleteEvent
 }) {
   const today = new Date();
@@ -70,6 +74,10 @@ export default function EventsTab({
     if (!date || !title.trim()) return;
     const numAmount = payer === 'none' ? 0 : parseFloat(amount) || 0;
 
+    const [ey, em, ed] = date.split('-').map(Number);
+    const dayOwner = getAlternatingWeekendCustody(ey, em - 1, ed, settings);
+    const needsPermission = Boolean(dayOwner && dayOwner !== 'shared' && dayOwner !== currentUser);
+
     onAddEvent({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       date,
@@ -78,6 +86,8 @@ export default function EventsTab({
       amount: numAmount,
       paid: numAmount === 0 ? true : paid,
       reminder,
+      createdBy: currentUser,
+      permissionStatus: needsPermission ? 'pending' : 'approved',
       note: note.trim()
     });
 
@@ -227,6 +237,16 @@ export default function EventsTab({
                         Aviso: {REMINDER_LABELS[ev.reminder] || ev.reminder}
                       </div>
                     )}
+                    {ev.permissionStatus === 'pending' && (
+                      <div style={{ fontSize: '0.74rem', color: '#b45309', fontWeight: 600 }}>
+                        ⏳ Pendiente de permiso
+                      </div>
+                    )}
+                    {ev.permissionStatus === 'rejected' && (
+                      <div style={{ fontSize: '0.74rem', color: '#b91c1c', fontWeight: 600 }}>
+                        ❌ Permiso rechazado
+                      </div>
+                    )}
                     {ev.note && <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{ev.note}</div>}
                   </td>
                   <td>{PAYER_LABELS[ev.payer] || ev.payer}</td>
@@ -245,7 +265,17 @@ export default function EventsTab({
                     )}
                   </td>
                   <td>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {ev.permissionStatus === 'pending' && ev.createdBy !== currentUser && onRespondPermission && (
+                        <>
+                          <button className="btn btn-primary btn-sm" onClick={() => onRespondPermission(ev.id, 'approved')}>
+                            Aceptar
+                          </button>
+                          <button className="btn btn-danger btn-sm" onClick={() => onRespondPermission(ev.id, 'rejected')}>
+                            Rechazar
+                          </button>
+                        </>
+                      )}
                       <a
                         className="btn btn-secondary btn-sm"
                         target="_blank"
