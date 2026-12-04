@@ -375,10 +375,6 @@ export default function CalendarTab({
         </div>
       </section>
 
-      <p className="calendar-hint">
-        Consejo: Haz clic en cualquier día para marcarlo. Pulsa el icono de nota en un día para añadir detalles (ej. recogida, médico, vacaciones).
-      </p>
-
       {changeHistory.length > 0 && (
         <section className="payments-list-card" style={{ marginTop: '20px' }}>
           <h3>Registro de cambios y días a devolver</h3>
