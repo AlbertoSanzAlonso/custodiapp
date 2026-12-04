@@ -213,9 +213,41 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
             />
           </div>
           <div className="form-group">
-            <label htmlFor="pay-concept">Concepto</label>
-            <select id="pay-concept" value={concept} onChange={(e) => setConcept(e.target.value)}>
-              <option value="Manutención mensual">Manutención mensual</option>
+            <label htmlFor="pay-concept">Concepto / Pago fijo</label>
+            <select
+              id="pay-concept"
+              value={concept}
+              onChange={(e) => {
+                const val = e.target.value;
+                setConcept(val);
+                if (val === 'Manutención mensual' && fixedSupport > 0) {
+                  setAmount(String(fixedSupport));
+                } else if (val === 'Cuota mensual completa' && expectedMonthly > 0) {
+                  setAmount(String(expectedMonthly));
+                } else {
+                  const matchedAddon = activeAddons.find((a) => (a.name || 'Añadido') === val);
+                  if (matchedAddon) setAmount(String(matchedAddon.amount));
+                }
+              }}
+            >
+              {expectedMonthly > 0 && (
+                <option value="Cuota mensual completa">
+                  Cuota completa ({formatCurrency(expectedMonthly)})
+                </option>
+              )}
+              {fixedSupport > 0 && (
+                <option value="Manutención mensual">
+                  Manutención mensual ({formatCurrency(fixedSupport)})
+                </option>
+              )}
+              {activeAddons.map((a) => {
+                const label = a.name || 'Añadido';
+                return (
+                  <option key={a.id} value={label}>
+                    {label} ({formatCurrency(a.amount)})
+                  </option>
+                );
+              })}
               <option value="Pago puntual">Pago puntual (concepto libre)</option>
               <option value="Gastos extraordinarios">Gastos extraordinarios</option>
               <option value="Colegio / Actividades">Colegio / Actividades</option>
