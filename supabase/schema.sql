@@ -4,6 +4,8 @@ create table if not exists families (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   created_by uuid not null,
+  settings jsonb,
+  pending_settings jsonb,
   created_at timestamptz default now()
 );
 
@@ -74,3 +76,10 @@ create policy "Usuarios autenticados family_invitations" on family_invitations f
 create policy "Usuarios autenticados custody_days" on custody_days for all to authenticated using (true) with check (true);
 create policy "Usuarios autenticados change_requests" on change_requests for all to authenticated using (true) with check (true);
 create policy "Usuarios autenticados payments" on payments for all to authenticated using (true) with check (true);
+
+-- Migración para bases de datos existentes
+alter table families add column if not exists settings jsonb;
+alter table families add column if not exists pending_settings jsonb;
+alter table custody_days add column if not exists photo text;
+alter table payments add column if not exists created_by text;
+alter table payments add column if not exists confirmed_by_receiver boolean default false;

@@ -114,13 +114,25 @@ export default function App() {
     }
   }, [pendingSettings, pendingSettingsKey]);
 
+  const syncFamilySettings = (nextSettings, nextPending) => {
+    if (!isSupabaseConfigured || !supabase || !membership?.family_id) return;
+    const payload = {};
+    if (nextSettings !== undefined) payload.settings = nextSettings;
+    if (nextPending !== undefined) payload.pending_settings = nextPending;
+    supabase.from('families').update(payload).eq('id', membership.family_id).then(({ error }) => {
+      if (error) console.error('Error guardando configuración en Supabase:', error);
+    });
+  };
+
   const handleProposeSettings = (newSettings) => {
-    setPendingSettings({
+    const nextPending = {
       settings: newSettings,
       proposedBy: currentUser,
       approvals: { me: currentUser === 'me', mom: currentUser === 'mom' },
       createdAt: new Date().toISOString()
-    });
+    };
+    setPendingSettings(nextPending);
+    syncFamilySettings(undefined, nextPending);
   };
 
   const handleApproveSettings = () => {
@@ -129,8 +141,11 @@ export default function App() {
     if (nextApprovals.me && nextApprovals.mom) {
       setSettings(pendingSettings.settings);
       setPendingSettings(null);
+      syncFamilySettings(pendingSettings.settings, null);
     } else {
-      setPendingSettings({ ...pendingSettings, approvals: nextApprovals });
+      const nextPending = { ...pendingSettings, approvals: nextApprovals };
+      setPendingSettings(nextPending);
+      syncFamilySettings(undefined, nextPending);
     }
   };
 
@@ -249,25 +264,63 @@ export default function App() {
     loadOrAcceptInvite();
   }, [session, inviteToken]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !membership?.family_id) return;
+    const fid = membership.family_id;
+
+    const refreshCanInvite = async () => {
+      const { count } = await supabase
+        .from('family_members')
+        .select('user_id', { count: 'exact', head: true })
+        .eq('family_id', fid);
+      if (count !== null) {
+        setCanInvite(!inviteToken && count < 2);
+      }
+    };
+
+    const channel = supabase
+      .channel(`family_members_${fid}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'family_members', filter: `family_id=eq.${fid}` },
+        refreshCanInvite
+      )
+      .subscribe();
+
+    window.addEventListener('focus', refreshCanInvite);
+    return () => {
+      supabase.removeChannel(channel);
+      window.removeEventListener('focus', refreshCanInvite);
+    };
+  }, [membership?.family_id, inviteToken]);
+
   // Cargar datos compartidos de la familia desde Supabase
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !membership?.family_id) return;
 
     async function fetchRemote() {
       const fid = membership.family_id;
-      const [daysRes, reqsRes, payRes] = await Promise.all([
+      const [daysRes, reqsRes, payRes, famRes] = await Promise.all([
         supabase.from('custody_days').select('*').eq('family_id', fid),
         supabase.from('change_requests').select('*').eq('family_id', fid).order('created_at', { ascending: false }),
-        supabase.from('payments').select('*').eq('family_id', fid).order('date', { ascending: false })
+        supabase.from('payments').select('*').eq('family_id', fid).order('date', { ascending: false }),
+        supabase.from('families').select('settings, pending_settings').eq('id', fid).single()
       ]);
 
+      if (!famRes.error && famRes.data) {
+        if (famRes.data.settings) {
+          setSettings({ ...DEFAULT_SETTINGS, ...famRes.data.settings });
+        }
+        if (famRes.data.pending_settings !== undefined) {
+          setPendingSettings(famRes.data.pending_settings || null);
+        }
+      }
+
       setData((prev) => {
-        const nextDays = { ...prev.days };
-        if (daysRes.data) {
+        const nextDays = !daysRes.error && daysRes.data ? {} : { ...prev.days };
+        if (!daysRes.error && daysRes.data) {
           daysRes.data.forEach((row) => {
-            if (!row.custody && !row.note && !row.photo) {
-              delete nextDays[row.date_key];
-            } else {
+            if (row.custody || row.note || row.photo) {
               nextDays[row.date_key] = {
                 ...(row.custody ? { custody: row.custody } : {}),
                 ...(row.note ? { note: row.note } : {}),
@@ -892,7 +945,7 @@ export default function App() {
                           <button className="btn btn-secondary btn-sm" onClick={() => { setShowRequestsModal(false); setShowSettingsModal(true); }}>
                             Modificar
                           </button>
-                          <button className="btn btn-danger btn-sm" onClick={() => setPendingSettings(null)}>
+                          <button className="btn btn-danger btn-sm" onClick={() => { setPendingSettings(null); syncFamilySettings(undefined, null); }}>
                             Cancelar
                           </button>
                         </>
