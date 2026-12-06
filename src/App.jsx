@@ -264,17 +264,23 @@ export default function App() {
     loadOrAcceptInvite();
   }, [session, inviteToken]);
 
+  const [partnerJoinedNotice, setPartnerJoinedNotice] = useState(null);
+
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !membership?.family_id) return;
     const fid = membership.family_id;
 
-    const refreshCanInvite = async () => {
+    const refreshCanInvite = async (payload) => {
       const { count } = await supabase
         .from('family_members')
         .select('user_id', { count: 'exact', head: true })
         .eq('family_id', fid);
       if (count !== null) {
         setCanInvite(!inviteToken && count < 2);
+      }
+      if (payload?.eventType === 'INSERT' && payload?.new?.user_id && payload.new.user_id !== session?.user?.id) {
+        const name = payload.new.display_name || payload.new.email || 'El otro progenitor';
+        setPartnerJoinedNotice(`✅ ${name} ha aceptado la invitación y se ha unido a la familia.`);
       }
     };
 
@@ -292,7 +298,7 @@ export default function App() {
       supabase.removeChannel(channel);
       window.removeEventListener('focus', refreshCanInvite);
     };
-  }, [membership?.family_id, inviteToken]);
+  }, [membership?.family_id, inviteToken, session?.user?.id]);
 
   // Cargar datos compartidos de la familia desde Supabase
   useEffect(() => {
@@ -613,15 +619,21 @@ export default function App() {
     });
   };
 
-  const handleDeletePayment = (id) => {
+  const handleDeletePayment = async (id) => {
     setData((prev) => ({
       ...prev,
       payments: prev.payments.filter((p) => p.id !== id)
     }));
     if (isSupabaseConfigured && supabase) {
-      supabase.from('payments').delete().eq('id', id).then(({ error }) => {
-        if (error) console.error('Error eliminando pago en Supabase:', error);
-      });
+      let query = supabase.from('payments').delete().eq('id', id);
+      if (membership?.family_id) {
+        query = query.eq('family_id', membership.family_id);
+      }
+      const { error } = await query;
+      if (error) {
+        console.error('Error eliminando pago en Supabase:', error);
+        alert('No se pudo eliminar el pago en Supabase: ' + error.message);
+      }
     }
   };
 
@@ -808,6 +820,13 @@ export default function App() {
           )}
         </div>
       </header>
+
+      {partnerJoinedNotice && (
+        <div className="notice-banner" style={{ margin: '12px auto', maxWidth: '1100px', padding: '12px 16px', background: '#ecfdf5', border: '1px solid #10b981', borderRadius: '8px', color: '#065f46', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <span>{partnerJoinedNotice}</span>
+          <button className="btn btn-secondary btn-sm" onClick={() => setPartnerJoinedNotice(null)}>Cerrar</button>
+        </div>
+      )}
 
       {activeTab === 'calendar' && (
         <CalendarTab

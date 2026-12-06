@@ -226,17 +226,37 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
                       <option value="shared">Compartido</option>
                       <option value="weekend">Según fin de semana</option>
                     </select>
-                    <input
-                      type="text"
-                      placeholder="Horario (ej. 17:00 - 20:00)"
-                      value={form.weekdayHours?.[wd.key] || ''}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: e.target.value }
-                        }))
-                      }
-                    />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer', margin: 0 }}>
+                        <input
+                          type="checkbox"
+                          checked={form.weekdayHours?.[wd.key] === 'Día completo'}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              weekdayHours: {
+                                ...(prev.weekdayHours || {}),
+                                [wd.key]: e.target.checked ? 'Día completo' : ''
+                              }
+                            }))
+                          }
+                        />
+                        Día completo
+                      </label>
+                      {form.weekdayHours?.[wd.key] !== 'Día completo' && (
+                        <input
+                          type="text"
+                          placeholder="Horario (ej. 17:00 - 20:00)"
+                          value={form.weekdayHours?.[wd.key] || ''}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: e.target.value }
+                            }))
+                          }
+                        />
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

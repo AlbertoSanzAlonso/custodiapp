@@ -388,21 +388,20 @@ export default function CalendarTab({
               <div
                 key={dateKey}
                 className={`day-cell ${dateKey === todayKey ? 'today' : ''} ${custody ? `state-${custody}` : ''} ${isHoliday ? 'is-holiday' : ''} ${isSchoolDay ? 'is-school' : ''} ${isModified ? 'is-modified' : ''} ${selectedDates.includes(dateKey) ? 'selected' : ''}`}
-                onClick={() => handleDayClick(dateKey)}
+                onClick={() => setEditingNoteDate(dateKey)}
               >
                 <div className="day-main">
                   <div className="day-header">
                     <span className="day-number">{day}</span>
-                    <button
-                      className={`note-btn ${note ? 'has-note' : ''}`}
-                      title={note ? `Nota: ${note}` : 'Añadir nota'}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingNoteDate(dateKey);
-                      }}
-                    >
-                      {note ? '📝' : '＋'}
-                    </button>
+                    <input
+                      type="checkbox"
+                      className="day-select-checkbox"
+                      title="Seleccionar día"
+                      checked={selectedDates.includes(dateKey)}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => handleDayClick(dateKey)}
+                      style={{ width: '15px', height: '15px', cursor: 'pointer', accentColor: '#2563eb', margin: 0 }}
+                    />
                   </div>
                   <div className="day-badges">
                     {custody && <span className="day-badge">{CUSTODY_LABELS[custody]}</span>}
