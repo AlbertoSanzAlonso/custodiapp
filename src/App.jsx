@@ -468,6 +468,11 @@ export default function App() {
         approved_me: req.approvals.me,
         approved_mom: req.approvals.mom,
         created_at: req.createdAt
+      }).then(({ error }) => {
+        if (error) {
+          console.error('Error guardando solicitud en Supabase:', error);
+          alert('No se pudo guardar la solicitud en Supabase: ' + error.message);
+        }
       });
     }
   };
