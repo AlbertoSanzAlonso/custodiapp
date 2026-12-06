@@ -357,8 +357,12 @@ export default function CalendarTab({
             const dateKey = formatDateKey(viewYear, viewMonth, day);
             const dayData = days[dateKey] || {};
             const dateUtc = Date.UTC(viewYear, viewMonth, day);
-            const isHoliday = isSpainHolidayUtc(dateUtc);
-            const vacation = getVacationInfo(viewYear, viewMonth, day, settings);
+            const isHoliday = dayData.dayType === 'holiday' || (!['free', 'school', 'vacation'].includes(dayData.dayType) && isSpainHolidayUtc(dateUtc));
+            const vacation = dayData.dayType === 'vacation'
+              ? { owner: dayData.custody || null }
+              : ['free', 'school', 'holiday'].includes(dayData.dayType)
+                ? null
+                : getVacationInfo(viewYear, viewMonth, day, settings);
             const dow = new Date(dateUtc).getUTCDay();
             const isConsecutiveToWeekend =
               dow === 0 || dow === 1 || dow === 5 || dow === 6 ||
@@ -372,7 +376,7 @@ export default function CalendarTab({
                 : (dayData.custody ?? getAlternatingWeekendCustody(viewYear, viewMonth, day, settings));
             const note = dayData.note || '';
             const isModified = Boolean(dayData.modified) || changeHistory.some((h) => h.dateKey === dateKey || h.exchangeDate === dateKey);
-            const isSchoolDay = dow >= 1 && dow <= 5 && !isHoliday && !vacation;
+            const isSchoolDay = dayData.dayType === 'school' || (dayData.dayType !== 'free' && dow >= 1 && dow <= 5 && !isHoliday && !vacation);
             const dayEvents = events.filter((ev) => ev.date === dateKey);
             const dayPayments = payments.filter((p) => p.date === dateKey);
             const dayRequests = changeRequests.filter((r) => r.dateKey === dateKey || r.exchangeDate === dateKey);
@@ -527,6 +531,7 @@ export default function CalendarTab({
         dateKey={editingNoteDate}
         initialNote={editingNoteDate ? days[editingNoteDate]?.note : ''}
         initialPhoto={editingNoteDate ? (days[editingNoteDate]?.photo || '') : ''}
+        initialDayType={editingNoteDate ? (days[editingNoteDate]?.dayType || '') : ''}
         dayEvents={editingNoteDate ? events.filter((ev) => ev.date === editingNoteDate) : []}
         onAddEventForDay={(key) => {
           setEditingNoteDate(null);
@@ -542,8 +547,8 @@ export default function CalendarTab({
           if (onOpenQuickPayment) onOpenQuickPayment(key);
           else if (onGoToTab) onGoToTab('payments');
         }}
-        onSave={(key, text, photo) => {
-          onUpdateDay(key, days[key]?.custody || null, text || null, photo || '');
+        onSave={(key, text, photo, dayType) => {
+          onUpdateDay(key, days[key]?.custody || null, text || null, photo || '', dayType || '');
           setEditingNoteDate(null);
         }}
         onDelete={(key) => {

@@ -6,6 +6,7 @@ import AuthScreen from './components/AuthScreen.jsx';
 import InviteModal from './components/InviteModal.jsx';
 import SettingsModal, { DEFAULT_SETTINGS } from './components/SettingsModal.jsx';
 import { supabase, isSupabaseConfigured } from './lib/supabase.js';
+import ProposalDetailModal from './components/ProposalDetailModal.jsx';
 
 const STORAGE_KEY = 'noapp_custody_v1';
 const USER_KEY = 'noapp_current_user';
@@ -61,6 +62,7 @@ export default function App() {
   const [selectedRole, setSelectedRole] = useState('me');
   const [familyError, setFamilyError] = useState('');
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [detailItem, setDetailItem] = useState(null);
   const [canInvite, setCanInvite] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showRequestsModal, setShowRequestsModal] = useState(false);
@@ -917,6 +919,30 @@ export default function App() {
         />
       )}
 
+      <ProposalDetailModal
+        item={detailItem}
+        settings={settings}
+        currentUser={currentUser}
+        onApproveSettings={() => {
+          handleApproveSettings();
+          setDetailItem(null);
+        }}
+        onEditSettings={() => {
+          setDetailItem(null);
+          setShowSettingsModal(true);
+        }}
+        onCancelSettings={() => {
+          setPendingSettings(null);
+          syncFamilySettings(undefined, null);
+          setDetailItem(null);
+        }}
+        onApproveChange={handleApproveChange}
+        onRejectChange={handleRejectChange}
+        onConfirmPayment={handleConfirmPayment}
+        onDeletePayment={handleDeletePayment}
+        onClose={() => setDetailItem(null)}
+      />
+
       {showRequestsModal && (
         <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setShowRequestsModal(false)}>
           <div className="modal-content modal-lg">
@@ -1012,7 +1038,7 @@ export default function App() {
                         </>
                       ) : (
                         <>
-                          <button className="btn btn-secondary btn-sm" onClick={() => { setShowRequestsModal(false); setShowSettingsModal(true); }}>
+                          <button className="btn btn-secondary btn-sm" onClick={() => { setShowRequestsModal(false); setDetailItem({ type: 'settings', data: pendingSettings }); }}>
                             Ver
                           </button>
                           {!pendingSettings.approvals?.[currentUser] && (

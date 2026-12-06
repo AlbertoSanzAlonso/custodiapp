@@ -4,6 +4,7 @@ export default function NoteModal({
   dateKey,
   initialNote,
   initialPhoto = '',
+  initialDayType = '',
   dayEvents = [],
   onSave,
   onDelete,
@@ -14,13 +15,15 @@ export default function NoteModal({
 }) {
   const [text, setText] = useState(initialNote || '');
   const [photo, setPhoto] = useState(initialPhoto || '');
+  const [dayType, setDayType] = useState(initialDayType || '');
   const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
     setText(initialNote || '');
     setPhoto(initialPhoto || '');
+    setDayType(initialDayType || '');
     setZoomed(false);
-  }, [initialNote, initialPhoto, dateKey]);
+  }, [initialNote, initialPhoto, initialDayType, dateKey]);
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0];
@@ -95,6 +98,17 @@ export default function NoteModal({
             ))}
           </div>
         )}
+
+        <div className="form-group" style={{ marginBottom: '12px' }}>
+          <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>Tipo de día</label>
+          <select value={dayType} onChange={(e) => setDayType(e.target.value)}>
+            <option value="">Automático (según calendario)</option>
+            <option value="school">Cole</option>
+            <option value="free">Libre</option>
+            <option value="vacation">Vacaciones</option>
+            <option value="holiday">Festivo</option>
+          </select>
+        </div>
 
         <textarea
           rows={4}
