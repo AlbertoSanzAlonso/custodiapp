@@ -393,17 +393,41 @@ export default function CalendarTab({
                 onClick={() => setEditingNoteDate(dateKey)}
               >
                 <div className="day-main">
-                  <div className="day-header">
+                  <div className="day-header" style={{ alignItems: 'flex-start' }}>
                     <span className="day-number">{day}</span>
-                    <input
-                      type="checkbox"
-                      className="day-select-checkbox"
-                      title="Seleccionar día"
-                      checked={selectedDates.includes(dateKey)}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={() => handleDayClick(dateKey)}
-                      style={{ width: '15px', height: '15px', cursor: 'pointer', accentColor: '#2563eb', margin: 0 }}
-                    />
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
+                      <input
+                        type="checkbox"
+                        className="day-select-checkbox"
+                        title="Seleccionar día"
+                        checked={selectedDates.includes(dateKey)}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={() => handleDayClick(dateKey)}
+                        style={{ width: '15px', height: '15px', cursor: 'pointer', accentColor: '#2563eb', margin: 0 }}
+                      />
+                      {(dayEvents.length > 0 || hasPaid || hasPending || note || dayRequests.length > 0 || dayData.photo) && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '3px', flexWrap: 'wrap', maxWidth: '34px' }}>
+                          {dayRequests.length > 0 && (
+                            <span title={`Solicitud pendiente (${dayRequests.length})`} style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ef4444', display: 'inline-block' }} />
+                          )}
+                          {dayEvents.length > 0 && (
+                            <span title={dayEvents.map((ev) => ev.title).join(', ')} style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#6366f1', display: 'inline-block' }} />
+                          )}
+                          {hasPaid && (
+                            <span title={dayPayments.filter((p) => p.status === 'paid' && p.confirmedByReceiver).map((p) => `${p.concept}: ${p.amount}€`).join(', ')} style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+                          )}
+                          {hasPending && (
+                            <span title={dayPayments.filter((p) => p.status === 'pending' || (p.status === 'paid' && !p.confirmedByReceiver)).map((p) => `${p.concept}: ${p.amount}€ (pendiente)`).join(', ')} style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} />
+                          )}
+                          {note && (
+                            <span title={`Nota: ${note}`} style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#8b5cf6', display: 'inline-block' }} />
+                          )}
+                          {dayData.photo && (
+                            <span title="Incluye fotografía" style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ec4899', display: 'inline-block' }} />
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="day-badges">
                     {custody && <span className="day-badge">{CUSTODY_LABELS[custody]}</span>}

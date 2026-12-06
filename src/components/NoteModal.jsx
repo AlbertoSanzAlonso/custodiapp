@@ -146,7 +146,6 @@ export default function NoteModal({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Ej. Recogida a las 17:00 en el colegio, cita pediatra..."
-          autoFocus
         />
         <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
