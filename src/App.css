@@ -1234,7 +1234,24 @@ body {
 
   .calendar-sidebar .stats-grid {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
+  }
+
+  .calendar-sidebar .stat-card {
+    padding: 9px 12px;
+  }
+
+  .calendar-sidebar .stat-label {
+    font-size: 0.72rem;
+  }
+
+  .calendar-sidebar .stat-value {
+    font-size: 1.25rem;
+    margin: 2px 0;
+  }
+
+  .calendar-sidebar .stat-sub {
+    font-size: 0.7rem;
   }
 
   .calendar-sidebar .custody-bar-container {
