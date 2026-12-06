@@ -379,9 +379,12 @@ export default function CalendarTab({
             const isSchoolDay = dayData.dayType === 'school' || (dayData.dayType !== 'free' && dow >= 1 && dow <= 5 && !isHoliday && !vacation);
             const dayEvents = events.filter((ev) => ev.date === dateKey);
             const dayPayments = payments.filter((p) => p.date === dateKey);
-            const dayRequests = changeRequests.filter((r) => r.dateKey === dateKey || r.exchangeDate === dateKey);
-            const hasPaid = dayPayments.some((p) => p.status === 'paid');
-            const hasPending = dayPayments.some((p) => p.status === 'pending');
+            const dayRequests = changeRequests.filter((r) =>
+              (r.dateKey || '').split(',').includes(dateKey) ||
+              (r.exchangeDate || '').split(',').includes(dateKey)
+            );
+            const hasPaid = dayPayments.some((p) => p.status === 'paid' && p.confirmedByReceiver);
+            const hasPending = dayPayments.some((p) => p.status === 'pending' || (p.status === 'paid' && !p.confirmedByReceiver));
 
             return (
               <div

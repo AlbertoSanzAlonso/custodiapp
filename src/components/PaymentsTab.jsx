@@ -476,12 +476,51 @@ export default function PaymentsTab({ payments, settings, currentUser = 'me', on
                         Confirmar visto
                       </button>
                     ) : (
-                      <a
-                        className="btn btn-secondary btn-sm"
-                        href={`mailto:?subject=${encodeURIComponent(`CustodiApp: Pago de ${p.concept}`)}&body=${encodeURIComponent(`Hola,\n\nHe registrado un pago de ${formatCurrency(p.amount)} (${p.concept}) con fecha ${p.date.split('-').reverse().join('/')}.\nEntra en CustodiApp para confirmar que lo has visto:\n${window.location.origin}`)}`}
-                      >
-                        Pendiente ⏳ · Avisar
-                      </a>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                        <select
+                          defaultValue="email"
+                          id={`notify-method-${p.id}`}
+                          style={{ fontSize: '0.75rem', padding: '3px 4px' }}
+                        >
+                          <option value="email">Correo</option>
+                          <option value="whatsapp">WhatsApp</option>
+                          <option value="both">Ambos</option>
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => {
+                            const method = document.getElementById(`notify-method-${p.id}`)?.value || 'email';
+                            const msg = `👋 ¡Hola! Te recuerdo un pago pendiente de confirmar en *CustodiApp*:\n💶 *${formatCurrency(p.amount)}* (${p.concept})\n📅 Fecha: ${p.date.split('-').reverse().join('/')}\n\nEntra en la app para confirmar que lo has visto:\n${window.location.origin}`;
+                            if (method === 'whatsapp' || method === 'both') {
+                              const savedPhone = localStorage.getItem('noapp_partner_phone') || '';
+                              window.open(`https://wa.me/${savedPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                            }
+                            if (method === 'email' || method === 'both') {
+                              let partnerEmail = localStorage.getItem('noapp_partner_email') || '';
+                              if (!partnerEmail) {
+                                partnerEmail = window.prompt('Email del otro progenitor para enviar el aviso (se guardará):') || '';
+                                if (partnerEmail.trim()) localStorage.setItem('noapp_partner_email', partnerEmail.trim());
+                              }
+                              if (partnerEmail.trim()) {
+                                sendAppEmail({
+                                  to: partnerEmail.trim(),
+                                  subject: `CustodiApp: Pago de ${p.concept}`,
+                                  text: msg
+                                }).then((ok) => {
+                                  if (!ok) {
+                                    window.location.href = `mailto:${encodeURIComponent(partnerEmail.trim())}?subject=${encodeURIComponent(`CustodiApp: Pago de ${p.concept}`)}&body=${encodeURIComponent(msg)}`;
+                                  } else {
+                                    alert(`Aviso enviado por correo a ${partnerEmail.trim()}`);
+                                  }
+                                });
+                              }
+                            }
+                          }}
+                        >
+                          Avisar
+                        </button>
+                      </div>
                     )}
                   </td>
                   <td>
