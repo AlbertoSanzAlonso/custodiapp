@@ -127,14 +127,9 @@ export default function App() {
   };
 
   const handleProposeSettings = (newSettings) => {
-    const nextPending = {
-      settings: newSettings,
-      proposedBy: currentUser,
-      approvals: { me: currentUser === 'me', mom: currentUser === 'mom' },
-      createdAt: new Date().toISOString()
-    };
-    setPendingSettings(nextPending);
-    syncFamilySettings(undefined, nextPending);
+    setSettings(newSettings);
+    setPendingSettings(null);
+    syncFamilySettings(newSettings, null);
   };
 
   const handleApproveSettings = () => {
@@ -246,7 +241,7 @@ export default function App() {
           setCurrentUser(member.role);
           const { count } = await supabase
             .from('family_members')
-            .select('id', { count: 'exact', head: true })
+            .select('user_id', { count: 'exact', head: true })
             .eq('family_id', member.family_id);
           setCanInvite(!inviteToken && (count === null || count < 2));
           if (inviteToken) {

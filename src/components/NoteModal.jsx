@@ -191,9 +191,11 @@ export default function NoteModal({
           )}
         </div>
         <div className="modal-footer">
-          <button className="btn btn-danger btn-sm" onClick={() => onDelete(dateKey)}>
-            Borrar nota
-          </button>
+          {(initialNote || initialPhoto) && (
+            <button className="btn btn-danger btn-sm" onClick={() => onDelete(dateKey)}>
+              Borrar nota
+            </button>
+          )}
           <div className="modal-footer-right">
             <button className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>
             <button className="btn btn-primary btn-sm" onClick={() => onSave(dateKey, text.trim(), photo)}>
