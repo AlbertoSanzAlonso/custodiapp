@@ -268,12 +268,16 @@ export default function App() {
     const fid = membership.family_id;
 
     const refreshCanInvite = async (payload) => {
-      const { count } = await supabase
+      const { data: members, count } = await supabase
         .from('family_members')
-        .select('user_id', { count: 'exact', head: true })
+        .select('user_id, email', { count: 'exact' })
         .eq('family_id', fid);
       if (count !== null) {
         setCanInvite(!inviteToken && count < 2);
+      }
+      const partner = members?.find((m) => m.user_id !== session?.user?.id);
+      if (partner?.email) {
+        localStorage.setItem('noapp_partner_email', partner.email);
       }
       if (payload?.eventType === 'INSERT' && payload?.new?.user_id && payload.new.user_id !== session?.user?.id) {
         const name = payload.new.display_name || payload.new.email || 'El otro progenitor';
@@ -1050,7 +1054,19 @@ export default function App() {
                   const userAlreadyApproved = Boolean(req.approvals?.[currentUser]);
                   const reqDates = (req.dateKey || '').split(',').filter(Boolean);
                   const exDates = req.compensationType === 'swap' && req.exchangeDate ? req.exchangeDate.split(',').filter(Boolean) : [];
-                  const fmtList = (arr) => arr.map((k) => k.split('-').reverse().join('/')).join(', ');
+                  const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+                  const fmtList = (arr) => {
+                    const groups = [];
+                    arr.forEach((k) => {
+                      const [, mm, dd] = k.split('-');
+                      const mName = MONTHS_ES[Number(mm) - 1] || mm;
+                      const dayNum = Number(dd);
+                      const last = groups[groups.length - 1];
+                      if (last && last.mName === mName) last.days.push(dayNum);
+                      else groups.push({ mName, days: [dayNum] });
+                    });
+                    return groups.map((g) => `${g.days.join(', ')} de ${g.mName}`).join(', ');
+                  };
 
                   const renderMiniCal = (title, highlightDates, color) => {
                     const refKey = highlightDates[0] || reqDates[0];
