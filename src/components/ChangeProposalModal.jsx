@@ -119,15 +119,12 @@ export default function ChangeProposalModal({
     if (selectedDates.length === 0) return;
     if (compensationType === 'swap' && exchangeDates.length === 0) return;
 
-    selectedDates.forEach((dKey, idx) => {
-      const pairedExchange = compensationType === 'swap' ? (exchangeDates[idx] || null) : null;
-      onSubmit({
-        dateKey: dKey,
-        targetCustody,
-        compensationType: pairedExchange ? 'swap' : 'owed',
-        exchangeDate: pairedExchange,
-        reason: reason.trim()
-      });
+    onSubmit({
+      dateKey: selectedDates.join(','),
+      targetCustody,
+      compensationType: compensationType === 'swap' && exchangeDates.length > 0 ? 'swap' : 'owed',
+      exchangeDate: compensationType === 'swap' && exchangeDates.length > 0 ? exchangeDates.join(',') : null,
+      reason: reason.trim()
     });
 
     const targetName = targetCustody === 'me' ? parent1Name : parent2Name;

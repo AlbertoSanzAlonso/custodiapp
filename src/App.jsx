@@ -1048,15 +1048,62 @@ export default function App() {
                   const targetLabel = req.targetCustody === 'me' ? settings.parent1Name : req.targetCustody === 'mom' ? settings.parent2Name : req.targetCustody === 'shared' ? 'Compartido' : 'Sin asignar';
                   const proposerLabel = req.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name;
                   const userAlreadyApproved = Boolean(req.approvals?.[currentUser]);
-                  const [y, m, d] = req.dateKey.split('-');
+                  const reqDates = (req.dateKey || '').split(',').filter(Boolean);
+                  const exDates = req.compensationType === 'swap' && req.exchangeDate ? req.exchangeDate.split(',').filter(Boolean) : [];
+                  const fmtList = (arr) => arr.map((k) => k.split('-').reverse().join('/')).join(', ');
+
+                  const renderMiniCal = (title, highlightDates, color) => {
+                    const refKey = highlightDates[0] || reqDates[0];
+                    if (!refKey) return null;
+                    const [ry, rm] = refKey.split('-');
+                    const yearNum = Number(ry);
+                    const monthNum = Number(rm) - 1;
+                    const daysInMonth = new Date(yearNum, monthNum + 1, 0).getDate();
+                    const firstDay = (new Date(yearNum, monthNum, 1).getDay() + 6) % 7;
+                    const cells = Array.from({ length: firstDay }, () => null).concat(
+                      Array.from({ length: daysInMonth }, (_, i) => i + 1)
+                    );
+                    return (
+                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px' }}>
+                        <div style={{ fontSize: '0.7rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'flex', justifyContent: 'space-between' }}>
+                          <span>{title}</span>
+                          <span>{`${rm}/${ry}`}</span>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', textAlign: 'center', fontSize: '0.66rem' }}>
+                          {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((wd) => (
+                            <span key={wd} style={{ color: '#94a3b8', fontWeight: 600 }}>{wd}</span>
+                          ))}
+                          {cells.map((dayNum, idx) => {
+                            if (!dayNum) return <span key={`e-${idx}`} />;
+                            const cellKey = `${ry}-${rm}-${String(dayNum).padStart(2, '0')}`;
+                            const active = highlightDates.includes(cellKey);
+                            return (
+                              <span
+                                key={cellKey}
+                                style={{
+                                  padding: '2px 0',
+                                  borderRadius: '4px',
+                                  fontWeight: active ? 700 : 400,
+                                  background: active ? color : 'transparent',
+                                  color: active ? '#fff' : '#334155'
+                                }}
+                              >
+                                {dayNum}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  };
 
                   return (
                     <div key={req.id} className="change-request-item">
                       <div className="change-request-info">
                         <span>
-                          <strong>{proposerLabel}</strong> propone pasar el <strong>{`${d}/${m}/${y}`}</strong> a <strong>{targetLabel}</strong>
-                          {req.compensationType === 'swap' && req.exchangeDate
-                            ? ` (a cambio del ${req.exchangeDate.split('-').reverse().join('/')})`
+                          <strong>{proposerLabel}</strong> propone pasar <strong>{fmtList(reqDates)}</strong> a <strong>{targetLabel}</strong>
+                          {exDates.length > 0
+                            ? ` (a cambio de ${fmtList(exDates)})`
                             : ' (queda a devolver)'}
                         </span>
                         <span className="change-request-meta">
@@ -1070,51 +1117,10 @@ export default function App() {
                           })()}
                           {req.reason ? ` · Motivo: ${req.reason}` : ''}
                         </span>
-                        {(() => {
-                          const yearNum = Number(y);
-                          const monthNum = Number(m) - 1;
-                          const daysInMonth = new Date(yearNum, monthNum + 1, 0).getDate();
-                          const firstDay = (new Date(yearNum, monthNum, 1).getDay() + 6) % 7;
-                          const cells = Array.from({ length: firstDay }, () => null).concat(
-                            Array.from({ length: daysInMonth }, (_, i) => i + 1)
-                          );
-                          return (
-                            <div style={{ marginTop: '8px', maxWidth: '240px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px' }}>
-                              <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'flex', justifyContent: 'space-between' }}>
-                                <span>{`${m}/${y}`}</span>
-                                <span style={{ fontWeight: 400 }}>
-                                  <span style={{ color: '#2563eb' }}>● Pedido</span>
-                                  {req.compensationType === 'swap' && req.exchangeDate ? <span style={{ color: '#059669', marginLeft: '6px' }}>● Cambio</span> : null}
-                                </span>
-                              </div>
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', textAlign: 'center', fontSize: '0.68rem' }}>
-                                {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((wd) => (
-                                  <span key={wd} style={{ color: '#94a3b8', fontWeight: 600 }}>{wd}</span>
-                                ))}
-                                {cells.map((dayNum, idx) => {
-                                  if (!dayNum) return <span key={`e-${idx}`} />;
-                                  const cellKey = `${y}-${m}-${String(dayNum).padStart(2, '0')}`;
-                                  const isRequested = cellKey === req.dateKey;
-                                  const isExchange = req.compensationType === 'swap' && cellKey === req.exchangeDate;
-                                  return (
-                                    <span
-                                      key={cellKey}
-                                      style={{
-                                        padding: '2px 0',
-                                        borderRadius: '4px',
-                                        fontWeight: isRequested || isExchange ? 700 : 400,
-                                        background: isRequested ? '#2563eb' : isExchange ? '#10b981' : 'transparent',
-                                        color: isRequested || isExchange ? '#fff' : '#334155'
-                                      }}
-                                    >
-                                      {dayNum}
-                                    </span>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        })()}
+                        <div style={{ display: 'grid', gridTemplateColumns: exDates.length > 0 ? '1fr 1fr' : '1fr', gap: '8px', marginTop: '8px', maxWidth: exDates.length > 0 ? '420px' : '210px' }}>
+                          {renderMiniCal('Originales', reqDates, '#2563eb')}
+                          {exDates.length > 0 && renderMiniCal('Nuevos (cambio)', exDates, '#10b981')}
+                        </div>
                       </div>
                       <div className="change-request-actions">
                         {!userAlreadyApproved && (
