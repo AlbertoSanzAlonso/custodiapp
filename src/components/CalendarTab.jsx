@@ -444,46 +444,6 @@ export default function CalendarTab({
                     {isHoliday && <span className="holiday-tag">{isPendingHoliday ? 'Festivo · Pendiente' : 'Festivo'}</span>}
                     {vacation && !isHoliday && <span className="vacation-tag">Vacaciones</span>}
                   </div>
-                  {(dayEvents.length > 0 || hasPaid || hasPending || note || dayRequests.length > 0 || dayData.photo) && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '3px', flexWrap: 'wrap' }}>
-                      {dayRequests.length > 0 && (
-                        <span
-                          title={`Solicitud pendiente (${dayRequests.length})`}
-                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ef4444', display: 'inline-block' }}
-                        />
-                      )}
-                      {dayEvents.length > 0 && (
-                        <span
-                          title={dayEvents.map((ev) => ev.title).join(', ')}
-                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#6366f1', display: 'inline-block' }}
-                        />
-                      )}
-                      {hasPaid && (
-                        <span
-                          title={dayPayments.filter((p) => p.status === 'paid').map((p) => `${p.concept}: ${p.amount}€`).join(', ')}
-                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }}
-                        />
-                      )}
-                      {hasPending && (
-                        <span
-                          title={dayPayments.filter((p) => p.status === 'pending').map((p) => `${p.concept}: ${p.amount}€ (pendiente)`).join(', ')}
-                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }}
-                        />
-                      )}
-                      {note && (
-                        <span
-                          title={`Nota: ${note}`}
-                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#8b5cf6', display: 'inline-block' }}
-                        />
-                      )}
-                      {dayData.photo && (
-                        <span
-                          title="Tiene fotografía"
-                          style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ec4899', display: 'inline-block' }}
-                        />
-                      )}
-                    </div>
-                  )}
                   {note && <div className="day-note-preview">{note}</div>}
                 </div>
                 {isSchoolDay && <div className="school-half">Cole</div>}
