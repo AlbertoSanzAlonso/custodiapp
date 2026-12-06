@@ -1137,7 +1137,11 @@ export default function App() {
                     <div key={req.id} className="change-request-item">
                       <div className="change-request-info">
                         <span>
-                          <strong>{proposerLabel}</strong> propone pasar <strong>{fmtList(reqDates)}</strong> a <strong>{targetLabel}</strong>
+                          {req.proposedBy === currentUser ? (
+                            <><strong>Has propuesto</strong> pasar <strong>{fmtList(reqDates)}</strong> a <strong>{targetLabel}</strong></>
+                          ) : (
+                            <><strong>{proposerLabel}</strong> propone pasar <strong>{fmtList(reqDates)}</strong> a <strong>{targetLabel}</strong></>
+                          )}
                           {exDates.length > 0
                             ? ` (a cambio de ${fmtList(exDates)})`
                             : ' (queda a devolver)'}
@@ -1165,7 +1169,7 @@ export default function App() {
                           </button>
                         )}
                         <button className="btn btn-danger btn-sm" onClick={() => handleRejectChange(req.id)}>
-                          Rechazar
+                          {req.proposedBy === currentUser ? 'Cancelar' : 'Rechazar'}
                         </button>
                       </div>
                     </div>
