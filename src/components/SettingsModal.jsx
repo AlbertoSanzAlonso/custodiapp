@@ -243,19 +243,36 @@ export default function SettingsModal({ settings, onSave, onApproveProposal, onS
                         />
                         Día completo
                       </label>
-                      {form.weekdayHours?.[wd.key] !== 'Día completo' && (
-                        <input
-                          type="text"
-                          placeholder="Horario (ej. 17:00 - 20:00)"
-                          value={form.weekdayHours?.[wd.key] || ''}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: e.target.value }
-                            }))
-                          }
-                        />
-                      )}
+                      {form.weekdayHours?.[wd.key] !== 'Día completo' && (() => {
+                        const raw = form.weekdayHours?.[wd.key] || '';
+                        const parts = raw.split('-').map((s) => s.trim());
+                        const startVal = /^\d{2}:\d{2}$/.test(parts[0] || '') ? parts[0] : '';
+                        const endVal = /^\d{2}:\d{2}$/.test(parts[1] || '') ? parts[1] : '';
+                        const updateRange = (nextStart, nextEnd) => {
+                          const val = nextStart || nextEnd ? `${nextStart || ''} - ${nextEnd || ''}`.trim() : '';
+                          setForm((prev) => ({
+                            ...prev,
+                            weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: val }
+                          }));
+                        };
+                        return (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <input
+                              type="time"
+                              value={startVal}
+                              onChange={(e) => updateRange(e.target.value, endVal)}
+                              style={{ flex: 1, minWidth: 0 }}
+                            />
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>-</span>
+                            <input
+                              type="time"
+                              value={endVal}
+                              onChange={(e) => updateRange(startVal, e.target.value)}
+                              style={{ flex: 1, minWidth: 0 }}
+                            />
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))}
