@@ -244,7 +244,9 @@ export default function CalendarTab({
         {showStatsMobile ? '▲ Ocultar resumen' : '📊 Ver resumen del mes y año'}
       </button>
 
-      <section className={`stats-grid ${showStatsMobile ? 'mobile-open' : ''}`}>
+      <div className="calendar-layout">
+        <aside className="calendar-sidebar">
+          <section className={`stats-grid ${showStatsMobile ? 'mobile-open' : ''}`}>
         <div className="stat-card stat-me">
           <span className="stat-label">{CUSTODY_LABELS.me} (Mes)</span>
           <span className="stat-value">{monthMe}</span>
@@ -296,9 +298,10 @@ export default function CalendarTab({
           <div className="bar-segment bar-shared" style={{ width: `${(monthShared / barTotal) * 100}%` }} />
           <div className="bar-segment bar-mom" style={{ width: `${(monthMom / barTotal) * 100}%` }} />
         </div>
-      </div>
-
-      <section className="calendar-toolbar">
+          </div>
+        </aside>
+        <div className="calendar-main">
+          <section className="calendar-toolbar">
         <div className="month-nav">
           <button className="btn btn-icon" onClick={handlePrevMonth} aria-label="Mes anterior">&larr;</button>
           <h2>{MONTHS_ES[viewMonth]} {viewYear}</h2>
@@ -538,6 +541,10 @@ export default function CalendarTab({
           if (onOpenQuickEvent) onOpenQuickEvent(key);
           else if (onGoToTab) onGoToTab('events');
         }}
+        onEditEvent={() => {
+          setEditingNoteDate(null);
+          if (onGoToTab) onGoToTab('events');
+        }}
         onAddPaymentForDay={(key) => {
           setEditingNoteDate(null);
           if (onOpenQuickPayment) onOpenQuickPayment(key);
@@ -625,6 +632,8 @@ export default function CalendarTab({
           </div>
         </div>
       )}
+        </div>
+      </div>
     </main>
   );
 }

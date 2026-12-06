@@ -1223,3 +1223,21 @@ body {
   color: #b45309;
   border: 1px solid #f59e0b;
 }
+
+@media (min-width: 960px) {
+  .calendar-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .calendar-sidebar .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .calendar-sidebar .custody-bar-container {
+    margin-bottom: 0;
+  }
+}

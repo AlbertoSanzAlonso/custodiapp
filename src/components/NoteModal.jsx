@@ -8,6 +8,7 @@ export default function NoteModal({
   onSave,
   onDelete,
   onAddEventForDay,
+  onEditEvent,
   onAddPaymentForDay,
   onClose
 }) {
@@ -76,13 +77,20 @@ export default function NoteModal({
               Eventos del día ({dayEvents.length})
             </span>
             {dayEvents.map((ev) => (
-              <div key={ev.id} style={{ fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+              <div key={ev.id} style={{ fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                 <span>🎉 <strong>{ev.title}</strong>{ev.note ? ` — ${ev.note}` : ''}</span>
-                {ev.amount > 0 && (
-                  <span className={`status-pill ${ev.paid ? 'status-paid' : 'status-pending'}`}>
-                    {ev.amount.toFixed(2)} € · {ev.paid ? 'Pagado' : 'Pendiente'}
-                  </span>
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {ev.amount > 0 && (
+                    <span className={`status-pill ${ev.paid ? 'status-paid' : 'status-pending'}`}>
+                      {ev.amount.toFixed(2)} € · {ev.paid ? 'Pagado' : 'Pendiente'}
+                    </span>
+                  )}
+                  {onEditEvent && (
+                    <button type="button" className="btn btn-secondary btn-sm" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => onEditEvent(ev)}>
+                      Editar
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
