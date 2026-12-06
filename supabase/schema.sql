@@ -83,3 +83,6 @@ alter table families add column if not exists pending_settings jsonb;
 alter table custody_days add column if not exists photo text;
 alter table payments add column if not exists created_by text;
 alter table payments add column if not exists confirmed_by_receiver boolean default false;
+alter table change_requests add column if not exists compensation_type text default 'owed';
+alter table change_requests add column if not exists exchange_date text;
+alter table change_requests add column if not exists reason text;

@@ -342,6 +342,9 @@ export default function App() {
               id: r.id,
               dateKey: r.date_key,
               targetCustody: r.target_custody,
+              compensationType: r.compensation_type || 'owed',
+              exchangeDate: r.exchange_date || null,
+              reason: r.reason || '',
               proposedBy: r.proposed_by,
               approvals: { me: Boolean(r.approved_me), mom: Boolean(r.approved_mom) },
               createdAt: r.created_at
@@ -464,6 +467,9 @@ export default function App() {
         family_id: membership.family_id,
         date_key: req.dateKey,
         target_custody: req.targetCustody,
+        compensation_type: req.compensationType,
+        exchange_date: req.exchangeDate,
+        reason: req.reason,
         proposed_by: req.proposedBy,
         approved_me: req.approvals.me,
         approved_mom: req.approvals.mom,
@@ -566,13 +572,21 @@ export default function App() {
     }));
   };
 
-  const handleRejectChange = (id) => {
+  const handleRejectChange = async (id) => {
     setData((prev) => ({
       ...prev,
       changeRequests: (prev.changeRequests || []).filter((r) => r.id !== id)
     }));
     if (isSupabaseConfigured && supabase) {
-      supabase.from('change_requests').delete().eq('id', id);
+      let query = supabase.from('change_requests').delete().eq('id', id);
+      if (membership?.family_id) {
+        query = query.eq('family_id', membership.family_id);
+      }
+      const { error } = await query;
+      if (error) {
+        console.error('Error eliminando solicitud en Supabase:', error);
+        alert('No se pudo eliminar la solicitud en Supabase: ' + error.message);
+      }
     }
   };
 
