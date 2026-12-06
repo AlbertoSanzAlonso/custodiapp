@@ -46,12 +46,30 @@ export default function ProposalDetailModal({
         {item.type === 'settings' && (() => {
           const ps = item.data;
           const proposer = ps.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name;
+          const DAY_NAMES = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes' };
+          const ownerLabel = (v) => (v === 'me' ? settings.parent1Name : v === 'mom' ? settings.parent2Name : v === 'shared' ? 'Compartido' : v === 'weekend' ? 'Según fin de semana' : String(v ?? '—'));
           const diffs = Object.keys(FIELD_LABELS).reduce((acc, key) => {
             const prevVal = settings?.[key];
             const nextVal = ps.settings?.[key];
             if (JSON.stringify(prevVal) !== JSON.stringify(nextVal)) {
-              const fmt = (v) => (typeof v === 'object' && v !== null ? 'Modificado' : String(v ?? '—'));
-              acc.push({ key, label: FIELD_LABELS[key], from: fmt(prevVal), to: fmt(nextVal) });
+              if (key === 'weekdaySchedule' || key === 'weekdayHours') {
+                Object.keys(DAY_NAMES).forEach((dKey) => {
+                  const pDay = prevVal?.[dKey];
+                  const nDay = nextVal?.[dKey];
+                  if (pDay !== nDay) {
+                    const fmtDay = (v) => (key === 'weekdaySchedule' ? ownerLabel(v) : (v || 'Sin definir'));
+                    acc.push({
+                      key: `${key}_${dKey}`,
+                      label: `${FIELD_LABELS[key]} (${DAY_NAMES[dKey]})`,
+                      from: fmtDay(pDay),
+                      to: fmtDay(nDay)
+                    });
+                  }
+                });
+              } else {
+                const fmt = (v) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '—'));
+                acc.push({ key, label: FIELD_LABELS[key], from: fmt(prevVal), to: fmt(nextVal) });
+              }
             }
             return acc;
           }, []);

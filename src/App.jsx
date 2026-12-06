@@ -905,15 +905,8 @@ export default function App() {
       {showSettingsModal && (
         <SettingsModal
           settings={pendingSettings?.settings || settings}
+          currentUser={currentUser}
           onSave={handleProposeSettings}
-          onApproveProposal={
-            pendingSettings && pendingSettings.proposedBy !== currentUser && !pendingSettings.approvals?.[currentUser]
-              ? () => {
-                  handleApproveSettings();
-                  setShowSettingsModal(false);
-                }
-              : null
-          }
           onSaveAndInvite={isSupabaseConfigured && membership && canInvite ? () => setShowInviteModal(true) : null}
           onClose={() => setShowSettingsModal(false)}
         />

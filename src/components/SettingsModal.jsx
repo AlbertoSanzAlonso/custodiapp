@@ -40,7 +40,7 @@ const WEEKDAYS = [
   { key: 5, label: 'Viernes' }
 ];
 
-export default function SettingsModal({ settings, onSave, onApproveProposal, onSaveAndInvite, onClose }) {
+export default function SettingsModal({ settings, currentUser = 'me', onSave, onApproveProposal, onSaveAndInvite, onClose }) {
   const [form, setForm] = useState(settings);
   const [activeSection, setActiveSection] = useState('weekly'); // 'weekly' | 'weekends' | 'support'
 
@@ -104,6 +104,8 @@ export default function SettingsModal({ settings, onSave, onApproveProposal, onS
                     type="text"
                     value={form.parent1Name}
                     onChange={(e) => setForm({ ...form, parent1Name: e.target.value })}
+                    disabled={currentUser === 'mom'}
+                    title={currentUser === 'mom' ? 'Solo el otro progenitor puede cambiar su propio nombre' : ''}
                     required
                   />
                 </div>
@@ -113,6 +115,8 @@ export default function SettingsModal({ settings, onSave, onApproveProposal, onS
                     type="text"
                     value={form.parent2Name}
                     onChange={(e) => setForm({ ...form, parent2Name: e.target.value })}
+                    disabled={currentUser === 'me'}
+                    title={currentUser === 'me' ? 'Solo el otro progenitor puede cambiar su propio nombre' : ''}
                     required
                   />
                 </div>
@@ -227,50 +231,56 @@ export default function SettingsModal({ settings, onSave, onApproveProposal, onS
                       <option value="weekend">Según fin de semana</option>
                     </select>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: 500, cursor: 'pointer', margin: 0 }}>
-                        <input
-                          type="checkbox"
-                          checked={form.weekdayHours?.[wd.key] === 'Día completo'}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              weekdayHours: {
-                                ...(prev.weekdayHours || {}),
-                                [wd.key]: e.target.checked ? 'Día completo' : ''
-                              }
-                            }))
-                          }
-                        />
-                        Día completo
-                      </label>
-                      {form.weekdayHours?.[wd.key] !== 'Día completo' && (() => {
+                      {(() => {
                         const raw = form.weekdayHours?.[wd.key] || '';
+                        const presets = ['Día completo', 'Salida del cole', 'Entrada del cole', 'Salida del cole - Entrada del cole'];
+                        const isPreset = presets.includes(raw);
+                        const mode = isPreset ? raw : 'custom';
                         const parts = raw.split('-').map((s) => s.trim());
                         const startVal = /^\d{2}:\d{2}$/.test(parts[0] || '') ? parts[0] : '';
                         const endVal = /^\d{2}:\d{2}$/.test(parts[1] || '') ? parts[1] : '';
-                        const updateRange = (nextStart, nextEnd) => {
-                          const val = nextStart || nextEnd ? `${nextStart || ''} - ${nextEnd || ''}`.trim() : '';
+                        const updateHours = (val) =>
                           setForm((prev) => ({
                             ...prev,
                             weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: val }
                           }));
-                        };
                         return (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <input
-                              type="time"
-                              value={startVal}
-                              onChange={(e) => updateRange(e.target.value, endVal)}
-                              style={{ flex: 1, minWidth: 0 }}
-                            />
-                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>-</span>
-                            <input
-                              type="time"
-                              value={endVal}
-                              onChange={(e) => updateRange(startVal, e.target.value)}
-                              style={{ flex: 1, minWidth: 0 }}
-                            />
-                          </div>
+                          <>
+                            <select
+                              value={mode}
+                              onChange={(e) => updateHours(e.target.value === 'custom' ? '' : e.target.value)}
+                              style={{ fontSize: '0.82rem' }}
+                            >
+                              <option value="custom">Horario concreto (reloj)</option>
+                              <option value="Día completo">Día completo</option>
+                              <option value="Salida del cole">Desde salida del cole</option>
+                              <option value="Entrada del cole">Hasta entrada del cole</option>
+                              <option value="Salida del cole - Entrada del cole">Salida → Entrada cole</option>
+                            </select>
+                            {mode === 'custom' && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <input
+                                  type="time"
+                                  value={startVal}
+                                  onChange={(e) => {
+                                    const val = e.target.value || endVal ? `${e.target.value || ''} - ${endVal || ''}`.trim() : '';
+                                    updateHours(val);
+                                  }}
+                                  style={{ flex: 1, minWidth: 0 }}
+                                />
+                                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>-</span>
+                                <input
+                                  type="time"
+                                  value={endVal}
+                                  onChange={(e) => {
+                                    const val = startVal || e.target.value ? `${startVal || ''} - ${e.target.value || ''}`.trim() : '';
+                                    updateHours(val);
+                                  }}
+                                  style={{ flex: 1, minWidth: 0 }}
+                                />
+                              </div>
+                            )}
+                          </>
                         );
                       })()}
                     </div>
