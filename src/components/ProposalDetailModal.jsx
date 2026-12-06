@@ -47,7 +47,7 @@ export default function ProposalDetailModal({
           const ps = item.data;
           const proposer = ps.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name;
           const DAY_NAMES = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes' };
-          const ownerLabel = (v) => (v === 'me' ? settings.parent1Name : v === 'mom' ? settings.parent2Name : v === 'shared' ? 'Compartido' : v === 'weekend' ? 'Según fin de semana' : String(v ?? '—'));
+          const ownerLabel = (v) => (v === 'me' ? settings.parent1Name : v === 'mom' ? settings.parent2Name : v === 'shared' ? 'Compartido' : v === 'weekend' ? 'Alternos' : String(v ?? '—'));
           const diffs = Object.keys(FIELD_LABELS).reduce((acc, key) => {
             const prevVal = settings?.[key];
             const nextVal = ps.settings?.[key];

@@ -97,26 +97,28 @@ export default function SettingsModal({ settings, currentUser = 'me', onSave, on
         <form onSubmit={handleSubmit} className="settings-form">
           {activeSection === 'weekly' && (
             <>
-              <div className="settings-grid">
-                <div className="form-group">
-                  <label>Nombre Progenitor 1</label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label style={{ fontSize: '0.78rem' }}>Nombre Progenitor 1</label>
                   <input
                     type="text"
                     value={form.parent1Name}
                     onChange={(e) => setForm({ ...form, parent1Name: e.target.value })}
                     disabled={currentUser === 'mom'}
                     title={currentUser === 'mom' ? 'Solo el otro progenitor puede cambiar su propio nombre' : ''}
+                    style={{ fontSize: '0.82rem', padding: '5px 8px' }}
                     required
                   />
                 </div>
-                <div className="form-group">
-                  <label>Nombre Progenitor 2</label>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label style={{ fontSize: '0.78rem' }}>Nombre Progenitor 2</label>
                   <input
                     type="text"
                     value={form.parent2Name}
                     onChange={(e) => setForm({ ...form, parent2Name: e.target.value })}
                     disabled={currentUser === 'me'}
                     title={currentUser === 'me' ? 'Solo el otro progenitor puede cambiar su propio nombre' : ''}
+                    style={{ fontSize: '0.82rem', padding: '5px 8px' }}
                     required
                   />
                 </div>
@@ -228,7 +230,7 @@ export default function SettingsModal({ settings, currentUser = 'me', onSave, on
                       <option value="me">{form.parent1Name || 'Progenitor 1'}</option>
                       <option value="mom">{form.parent2Name || 'Progenitor 2'}</option>
                       <option value="shared">Compartido</option>
-                      <option value="weekend">Según fin de semana</option>
+                      <option value="weekend">Alternos</option>
                     </select>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
                       {(() => {
@@ -257,37 +259,34 @@ export default function SettingsModal({ settings, currentUser = 'me', onSave, on
                         };
 
                         return (
-                          <>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', minWidth: '48px' }}>Recogida:</span>
-                              <select
-                                value={pMode}
-                                onChange={(e) => {
-                                  const m = e.target.value;
-                                  if (m === 'Día completo') updateHours('Día completo');
-                                  else if (m === 'time') savePair(pTime, dRaw);
-                                  else savePair(m, dRaw);
-                                }}
-                                style={{ fontSize: '0.78rem', flex: 1, minWidth: 0 }}
-                              >
-                                <option value="time">Hora concreta</option>
-                                <option value="Salida del cole">Salida del cole</option>
-                                <option value="Entrada del cole">Entrada del cole</option>
-                                <option value="Día completo">Día completo</option>
-                              </select>
-                              {pMode === 'time' && (
-                                <input
-                                  type="time"
-                                  value={pTime}
-                                  onChange={(e) => savePair(e.target.value, dRaw)}
-                                  style={{ width: '92px', fontSize: '0.78rem' }}
-                                />
-                              )}
-                            </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                            <select
+                              value={pMode}
+                              onChange={(e) => {
+                                const m = e.target.value;
+                                if (m === 'Día completo') updateHours('Día completo');
+                                else if (m === 'time') savePair(pTime, dRaw);
+                                else savePair(m, dRaw);
+                              }}
+                              style={{ fontSize: '0.75rem', padding: '3px 4px', flex: '1 1 95px', minWidth: 0 }}
+                            >
+                              <option value="time">Hora</option>
+                              <option value="Salida del cole">Salida cole</option>
+                              <option value="Entrada del cole">Entrada cole</option>
+                              <option value="Día completo">Día completo</option>
+                            </select>
+                            {pMode === 'time' && (
+                              <input
+                                type="time"
+                                value={pTime}
+                                onChange={(e) => savePair(e.target.value, dRaw)}
+                                style={{ width: '78px', fontSize: '0.75rem', padding: '2px 4px' }}
+                              />
+                            )}
 
                             {!isFullDay && (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', minWidth: '48px' }}>Entrega:</span>
+                              <>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>-</span>
                                 <select
                                   value={dMode}
                                   onChange={(e) => {
@@ -295,23 +294,23 @@ export default function SettingsModal({ settings, currentUser = 'me', onSave, on
                                     if (m === 'time') savePair(pRaw, dTime);
                                     else savePair(pRaw, m);
                                   }}
-                                  style={{ fontSize: '0.78rem', flex: 1, minWidth: 0 }}
+                                  style={{ fontSize: '0.75rem', padding: '3px 4px', flex: '1 1 95px', minWidth: 0 }}
                                 >
-                                  <option value="time">Hora concreta</option>
-                                  <option value="Entrada del cole">Entrada del cole</option>
-                                  <option value="Salida del cole">Salida del cole</option>
+                                  <option value="time">Hora</option>
+                                  <option value="Entrada del cole">Entrada cole</option>
+                                  <option value="Salida del cole">Salida cole</option>
                                 </select>
                                 {dMode === 'time' && (
                                   <input
                                     type="time"
                                     value={dTime}
                                     onChange={(e) => savePair(pRaw, e.target.value)}
-                                    style={{ width: '92px', fontSize: '0.78rem' }}
+                                    style={{ width: '78px', fontSize: '0.75rem', padding: '2px 4px' }}
                                   />
                                 )}
-                              </div>
+                              </>
                             )}
-                          </>
+                          </div>
                         );
                       })()}
                     </div>
