@@ -1227,34 +1227,42 @@ body {
 @media (min-width: 960px) {
   .calendar-layout {
     display: grid;
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: 270px 1fr;
     gap: 20px;
-    align-items: start;
+    align-items: stretch;
+  }
+
+  .calendar-sidebar {
+    display: flex;
+    flex-direction: column;
   }
 
   .calendar-sidebar .stats-grid {
+    flex: 1;
+    height: 100%;
     grid-template-columns: 1fr;
-    gap: 8px;
+    grid-template-rows: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 0;
   }
 
   .calendar-sidebar .stat-card {
-    padding: 9px 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   .calendar-sidebar .stat-label {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
   }
 
   .calendar-sidebar .stat-value {
-    font-size: 1.25rem;
-    margin: 2px 0;
+    font-size: 1.5rem;
+    margin: 4px 0;
   }
 
   .calendar-sidebar .stat-sub {
-    font-size: 0.7rem;
-  }
-
-  .calendar-sidebar .custody-bar-container {
-    margin-bottom: 0;
+    font-size: 0.78rem;
   }
 }

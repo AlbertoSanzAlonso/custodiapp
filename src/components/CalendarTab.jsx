@@ -291,14 +291,6 @@ export default function CalendarTab({
           </span>
         </div>
       </section>
-
-      <div className="custody-bar-container" title="Distribución del mes">
-        <div className="custody-bar">
-          <div className="bar-segment bar-me" style={{ width: `${(monthMe / barTotal) * 100}%` }} />
-          <div className="bar-segment bar-shared" style={{ width: `${(monthShared / barTotal) * 100}%` }} />
-          <div className="bar-segment bar-mom" style={{ width: `${(monthMom / barTotal) * 100}%` }} />
-        </div>
-          </div>
         </aside>
         <div className="calendar-main">
           <section className="calendar-toolbar">
