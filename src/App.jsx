@@ -948,12 +948,46 @@ export default function App() {
                       </div>
                     </div>
                   ))}
-                {pendingSettings && (
+                {pendingSettings && (() => {
+                  const FIELD_LABELS = {
+                    parent1Name: 'Progenitor 1',
+                    parent2Name: 'Progenitor 2',
+                    childName: 'Nombre del menor',
+                    monthlySupport: 'Manutención mensual (€)',
+                    anchorSaturday: 'Sábado de referencia',
+                    anchorOwner: 'Turno fin de semana ref.',
+                    weekendPickup: 'Recogida fin de semana',
+                    weekendDropoff: 'Entrega fin de semana',
+                    evenYearFirst: '1.er turno vacaciones (años pares)',
+                    weekdaySchedule: 'Reparto semanal',
+                    weekdayHours: 'Horarios semanales',
+                    vacations: 'Vacaciones',
+                    holidays: 'Festivos'
+                  };
+                  const diffs = Object.keys(FIELD_LABELS).reduce((acc, key) => {
+                    const prevVal = settings?.[key];
+                    const nextVal = pendingSettings.settings?.[key];
+                    if (JSON.stringify(prevVal) !== JSON.stringify(nextVal)) {
+                      const fmt = (v) => (typeof v === 'object' && v !== null ? 'Modificado' : String(v ?? '—'));
+                      acc.push({ key, label: FIELD_LABELS[key], from: fmt(prevVal), to: fmt(nextVal) });
+                    }
+                    return acc;
+                  }, []);
+                  return (
                   <div className="change-request-item">
                     <div className="change-request-info">
                       <span>
                         <strong>Condiciones:</strong> Propuesto por <strong>{pendingSettings.proposedBy === 'me' ? settings.parent1Name : settings.parent2Name}</strong>
                       </span>
+                      {diffs.length > 0 && (
+                        <ul style={{ margin: '6px 0', paddingLeft: '18px', fontSize: '0.84rem', color: '#334155' }}>
+                          {diffs.map((d) => (
+                            <li key={d.key}>
+                              <strong>{d.label}:</strong> {d.from} → <strong>{d.to}</strong>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       <span className="change-request-meta">
                         {settings.parent1Name}: {pendingSettings.approvals?.me ? '✅' : '⏳'} · {settings.parent2Name}: {pendingSettings.approvals?.mom ? '✅' : '⏳'}
                       </span>
@@ -982,7 +1016,8 @@ export default function App() {
                       )}
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {(data.changeRequests || []).map((req) => {
                   const targetLabel = req.targetCustody === 'me' ? settings.parent1Name : req.targetCustody === 'mom' ? settings.parent2Name : req.targetCustody === 'shared' ? 'Compartido' : 'Sin asignar';
@@ -1010,6 +1045,51 @@ export default function App() {
                           })()}
                           {req.reason ? ` · Motivo: ${req.reason}` : ''}
                         </span>
+                        {(() => {
+                          const yearNum = Number(y);
+                          const monthNum = Number(m) - 1;
+                          const daysInMonth = new Date(yearNum, monthNum + 1, 0).getDate();
+                          const firstDay = (new Date(yearNum, monthNum, 1).getDay() + 6) % 7;
+                          const cells = Array.from({ length: firstDay }, () => null).concat(
+                            Array.from({ length: daysInMonth }, (_, i) => i + 1)
+                          );
+                          return (
+                            <div style={{ marginTop: '8px', maxWidth: '240px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px' }}>
+                              <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'flex', justifyContent: 'space-between' }}>
+                                <span>{`${m}/${y}`}</span>
+                                <span style={{ fontWeight: 400 }}>
+                                  <span style={{ color: '#2563eb' }}>● Pedido</span>
+                                  {req.compensationType === 'swap' && req.exchangeDate ? <span style={{ color: '#059669', marginLeft: '6px' }}>● Cambio</span> : null}
+                                </span>
+                              </div>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', textAlign: 'center', fontSize: '0.68rem' }}>
+                                {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((wd) => (
+                                  <span key={wd} style={{ color: '#94a3b8', fontWeight: 600 }}>{wd}</span>
+                                ))}
+                                {cells.map((dayNum, idx) => {
+                                  if (!dayNum) return <span key={`e-${idx}`} />;
+                                  const cellKey = `${y}-${m}-${String(dayNum).padStart(2, '0')}`;
+                                  const isRequested = cellKey === req.dateKey;
+                                  const isExchange = req.compensationType === 'swap' && cellKey === req.exchangeDate;
+                                  return (
+                                    <span
+                                      key={cellKey}
+                                      style={{
+                                        padding: '2px 0',
+                                        borderRadius: '4px',
+                                        fontWeight: isRequested || isExchange ? 700 : 400,
+                                        background: isRequested ? '#2563eb' : isExchange ? '#10b981' : 'transparent',
+                                        color: isRequested || isExchange ? '#fff' : '#334155'
+                                      }}
+                                    >
+                                      {dayNum}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                       <div className="change-request-actions">
                         {!userAlreadyApproved && (
