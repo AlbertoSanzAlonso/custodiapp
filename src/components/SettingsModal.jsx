@@ -233,51 +233,82 @@ export default function SettingsModal({ settings, currentUser = 'me', onSave, on
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
                       {(() => {
                         const raw = form.weekdayHours?.[wd.key] || '';
-                        const presets = ['Día completo', 'Salida del cole', 'Entrada del cole', 'Salida del cole - Entrada del cole'];
-                        const isPreset = presets.includes(raw);
-                        const mode = isPreset ? raw : 'custom';
-                        const parts = raw.split('-').map((s) => s.trim());
-                        const startVal = /^\d{2}:\d{2}$/.test(parts[0] || '') ? parts[0] : '';
-                        const endVal = /^\d{2}:\d{2}$/.test(parts[1] || '') ? parts[1] : '';
+                        const isFullDay = raw === 'Día completo';
+                        const parts = isFullDay ? [] : raw.split('-').map((s) => s.trim());
+                        const pRaw = parts[0] || '';
+                        const dRaw = parts[1] || '';
+
+                        const isPreset = (v) => v === 'Salida del cole' || v === 'Entrada del cole';
+                        const pMode = isFullDay ? 'Día completo' : isPreset(pRaw) ? pRaw : 'time';
+                        const dMode = isPreset(dRaw) ? dRaw : 'time';
+
+                        const pTime = /^\d{2}:\d{2}$/.test(pRaw) ? pRaw : '';
+                        const dTime = /^\d{2}:\d{2}$/.test(dRaw) ? dRaw : '';
+
                         const updateHours = (val) =>
                           setForm((prev) => ({
                             ...prev,
                             weekdayHours: { ...(prev.weekdayHours || {}), [wd.key]: val }
                           }));
+
+                        const savePair = (nextP, nextD) => {
+                          if (!nextP && !nextD) updateHours('');
+                          else updateHours(`${nextP || ''} - ${nextD || ''}`.trim());
+                        };
+
                         return (
                           <>
-                            <select
-                              value={mode}
-                              onChange={(e) => updateHours(e.target.value === 'custom' ? '' : e.target.value)}
-                              style={{ fontSize: '0.82rem' }}
-                            >
-                              <option value="custom">Horario concreto (reloj)</option>
-                              <option value="Día completo">Día completo</option>
-                              <option value="Salida del cole">Desde salida del cole</option>
-                              <option value="Entrada del cole">Hasta entrada del cole</option>
-                              <option value="Salida del cole - Entrada del cole">Salida → Entrada cole</option>
-                            </select>
-                            {mode === 'custom' && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', minWidth: '48px' }}>Recogida:</span>
+                              <select
+                                value={pMode}
+                                onChange={(e) => {
+                                  const m = e.target.value;
+                                  if (m === 'Día completo') updateHours('Día completo');
+                                  else if (m === 'time') savePair(pTime, dRaw);
+                                  else savePair(m, dRaw);
+                                }}
+                                style={{ fontSize: '0.78rem', flex: 1, minWidth: 0 }}
+                              >
+                                <option value="time">Hora concreta</option>
+                                <option value="Salida del cole">Salida del cole</option>
+                                <option value="Entrada del cole">Entrada del cole</option>
+                                <option value="Día completo">Día completo</option>
+                              </select>
+                              {pMode === 'time' && (
+                                <input
+                                  type="time"
+                                  value={pTime}
+                                  onChange={(e) => savePair(e.target.value, dRaw)}
+                                  style={{ width: '92px', fontSize: '0.78rem' }}
+                                />
+                              )}
+                            </div>
+
+                            {!isFullDay && (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <input
-                                  type="time"
-                                  value={startVal}
+                                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', minWidth: '48px' }}>Entrega:</span>
+                                <select
+                                  value={dMode}
                                   onChange={(e) => {
-                                    const val = e.target.value || endVal ? `${e.target.value || ''} - ${endVal || ''}`.trim() : '';
-                                    updateHours(val);
+                                    const m = e.target.value;
+                                    if (m === 'time') savePair(pRaw, dTime);
+                                    else savePair(pRaw, m);
                                   }}
-                                  style={{ flex: 1, minWidth: 0 }}
-                                />
-                                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>-</span>
-                                <input
-                                  type="time"
-                                  value={endVal}
-                                  onChange={(e) => {
-                                    const val = startVal || e.target.value ? `${startVal || ''} - ${e.target.value || ''}`.trim() : '';
-                                    updateHours(val);
-                                  }}
-                                  style={{ flex: 1, minWidth: 0 }}
-                                />
+                                  style={{ fontSize: '0.78rem', flex: 1, minWidth: 0 }}
+                                >
+                                  <option value="time">Hora concreta</option>
+                                  <option value="Entrada del cole">Entrada del cole</option>
+                                  <option value="Salida del cole">Salida del cole</option>
+                                </select>
+                                {dMode === 'time' && (
+                                  <input
+                                    type="time"
+                                    value={dTime}
+                                    onChange={(e) => savePair(pRaw, e.target.value)}
+                                    style={{ width: '92px', fontSize: '0.78rem' }}
+                                  />
+                                )}
                               </div>
                             )}
                           </>
