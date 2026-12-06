@@ -533,6 +533,7 @@ export default function CalendarTab({
         initialPhoto={editingNoteDate ? (days[editingNoteDate]?.photo || '') : ''}
         initialDayType={editingNoteDate ? (days[editingNoteDate]?.dayType || '') : ''}
         dayEvents={editingNoteDate ? events.filter((ev) => ev.date === editingNoteDate) : []}
+        dayPayments={editingNoteDate ? payments.filter((p) => p.date === editingNoteDate) : []}
         onAddEventForDay={(key) => {
           setEditingNoteDate(null);
           if (onOpenQuickEvent) onOpenQuickEvent(key);
@@ -541,6 +542,10 @@ export default function CalendarTab({
         onEditEvent={() => {
           setEditingNoteDate(null);
           if (onGoToTab) onGoToTab('events');
+        }}
+        onEditPayment={() => {
+          setEditingNoteDate(null);
+          if (onGoToTab) onGoToTab('payments');
         }}
         onAddPaymentForDay={(key) => {
           setEditingNoteDate(null);

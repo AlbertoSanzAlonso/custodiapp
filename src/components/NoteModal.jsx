@@ -6,11 +6,14 @@ export default function NoteModal({
   initialPhoto = '',
   initialDayType = '',
   dayEvents = [],
+  dayPayments = [],
   onSave,
   onDelete,
   onAddEventForDay,
   onEditEvent,
   onAddPaymentForDay,
+  onEditPayment,
+  onDeletePayment,
   onClose
 }) {
   const [text, setText] = useState(initialNote || '');
@@ -91,6 +94,34 @@ export default function NoteModal({
                   {onEditEvent && (
                     <button type="button" className="btn btn-secondary btn-sm" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => onEditEvent(ev)}>
                       Editar
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {dayPayments.length > 0 && (
+          <div className="addons-box" style={{ marginBottom: '12px' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              Pagos del día ({dayPayments.length})
+            </span>
+            {dayPayments.map((p) => (
+              <div key={p.id} style={{ fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span>💶 <strong>{p.concept}</strong> — {Number(p.amount).toFixed(2)} €</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span className={`status-pill ${p.status === 'paid' ? 'status-paid' : 'status-pending'}`}>
+                    {p.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                  </span>
+                  {onEditPayment && (
+                    <button type="button" className="btn btn-secondary btn-sm" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => onEditPayment(p)}>
+                      Modificar
+                    </button>
+                  )}
+                  {onDeletePayment && (
+                    <button type="button" className="btn btn-danger btn-sm" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => onDeletePayment(p.id)}>
+                      Eliminar
                     </button>
                   )}
                 </div>
