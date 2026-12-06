@@ -904,6 +904,14 @@ export default function App() {
         <SettingsModal
           settings={pendingSettings?.settings || settings}
           onSave={handleProposeSettings}
+          onApproveProposal={
+            pendingSettings && pendingSettings.proposedBy !== currentUser && !pendingSettings.approvals?.[currentUser]
+              ? () => {
+                  handleApproveSettings();
+                  setShowSettingsModal(false);
+                }
+              : null
+          }
           onSaveAndInvite={isSupabaseConfigured && membership && canInvite ? () => setShowInviteModal(true) : null}
           onClose={() => setShowSettingsModal(false)}
         />
@@ -1004,6 +1012,9 @@ export default function App() {
                         </>
                       ) : (
                         <>
+                          <button className="btn btn-secondary btn-sm" onClick={() => { setShowRequestsModal(false); setShowSettingsModal(true); }}>
+                            Ver
+                          </button>
                           {!pendingSettings.approvals?.[currentUser] && (
                             <button className="btn btn-primary btn-sm" onClick={handleApproveSettings}>
                               Validar

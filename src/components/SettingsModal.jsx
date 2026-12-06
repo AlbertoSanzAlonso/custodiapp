@@ -40,7 +40,7 @@ const WEEKDAYS = [
   { key: 5, label: 'Viernes' }
 ];
 
-export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClose }) {
+export default function SettingsModal({ settings, onSave, onApproveProposal, onSaveAndInvite, onClose }) {
   const [form, setForm] = useState(settings);
   const [activeSection, setActiveSection] = useState('weekly'); // 'weekly' | 'weekends' | 'support'
 
@@ -529,6 +529,11 @@ export default function SettingsModal({ settings, onSave, onSaveAndInvite, onClo
                   }}
                 >
                   Guardar e invitar pareja
+                </button>
+              )}
+              {onApproveProposal && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={onApproveProposal}>
+                  Aceptar propuesta
                 </button>
               )}
               <button type="submit" className="btn btn-primary btn-sm">Guardar condiciones</button>

@@ -1240,14 +1240,15 @@ body {
   .calendar-sidebar .stats-grid {
     flex: 1;
     height: 100%;
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(5, 1fr);
-    gap: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     margin-bottom: 0;
   }
 
   .calendar-sidebar .stat-card {
-    padding: 14px 16px;
+    flex: 1;
+    padding: 10px 16px;
     display: flex;
     flex-direction: column;
     justify-content: center;
