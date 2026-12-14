@@ -5,7 +5,7 @@ import EventsTab from './components/EventsTab.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
 import InviteModal from './components/InviteModal.jsx';
 import SettingsModal, { DEFAULT_SETTINGS } from './components/SettingsModal.jsx';
-import { supabase, isSupabaseConfigured } from './lib/supabase.js';
+import { authApi, familyApi, dataApi, isBackendConfigured } from './lib/api.js';
 import ProposalDetailModal from './components/ProposalDetailModal.jsx';
 
 const STORAGE_KEY = 'noapp_custody_v1';
@@ -53,11 +53,11 @@ export default function App() {
   const [data, setData] = useState(loadInitialState);
   const [currentUser, setCurrentUser] = useState(() => localStorage.getItem(USER_KEY) || 'me');
 
-  // Estado de autenticación con Supabase
+  // Estado de autenticación
   const [session, setSession] = useState(null);
-  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [authLoading, setAuthLoading] = useState(isBackendConfigured);
   const [membership, setMembership] = useState(null); // { family_id, role, display_name }
-  const [membershipLoading, setMembershipLoading] = useState(isSupabaseConfigured);
+  const [membershipLoading, setMembershipLoading] = useState(isBackendConfigured);
   const [familyName, setFamilyName] = useState('');
   const [selectedRole, setSelectedRole] = useState('me');
   const [familyError, setFamilyError] = useState('');
@@ -117,12 +117,12 @@ export default function App() {
   }, [pendingSettings, pendingSettingsKey]);
 
   const syncFamilySettings = (nextSettings, nextPending) => {
-    if (!isSupabaseConfigured || !supabase || !membership?.family_id) return;
+    if (!isBackendConfigured || !membership?.family_id) return;
     const payload = {};
     if (nextSettings !== undefined) payload.settings = nextSettings;
     if (nextPending !== undefined) payload.pending_settings = nextPending;
-    supabase.from('families').update(payload).eq('id', membership.family_id).then(({ error }) => {
-      if (error) console.error('Error guardando configuración en Supabase:', error);
+    familyApi.updateSettings(payload).catch((error) => {
+      console.error('Error guardando configuración:', error);
     });
   };
 
@@ -175,26 +175,26 @@ export default function App() {
     }
   }, [data]);
 
-  // Escuchar sesión de Supabase Auth
+  // Escuchar sesión de autenticación
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isBackendConfigured) return;
 
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
+    authApi.getSession().then((s) => {
       setSession(s);
       setAuthLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+    const unsubscribe = authApi.onAuthStateChange((s) => {
       setSession(s);
       setAuthLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => unsubscribe();
   }, []);
 
   // Cargar membresía de familia o aceptar invitación
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !session?.user) {
+    if (!isBackendConfigured || !session?.user) {
       setMembership(null);
       setCanInvite(false);
       setMembershipLoading(false);
@@ -204,46 +204,18 @@ export default function App() {
     setMembershipLoading(true);
     async function loadOrAcceptInvite() {
       try {
-        const userId = session.user.id;
-        const displayName = session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Padre/Madre';
-
-        // 1. Si hay token de invitación en la URL, aceptarla
+        const res = await familyApi.getStatus(inviteToken || '');
         if (inviteToken) {
-          const { data: inv } = await supabase
-            .from('family_invitations')
-            .select('*')
-            .eq('token', inviteToken)
-            .eq('status', 'pending')
-            .maybeSingle();
-
-          if (inv) {
-            await supabase.from('family_members').upsert({
-              family_id: inv.family_id,
-              user_id: userId,
-              role: inv.role,
-              display_name: displayName,
-              email: session.user.email
-            });
-            await supabase.from('family_invitations').update({ status: 'accepted' }).eq('id', inv.id);
-            window.history.replaceState({}, '', window.location.pathname);
-          }
+          window.history.replaceState({}, '', window.location.pathname);
         }
 
-        // 2. Buscar membresía actual
-        const { data: member } = await supabase
-          .from('family_members')
-          .select('*')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (member) {
-          setMembership(member);
-          setCurrentUser(member.role);
-          const { count } = await supabase
-            .from('family_members')
-            .select('user_id', { count: 'exact', head: true })
-            .eq('family_id', member.family_id);
-          setCanInvite(!inviteToken && (count === null || count < 2));
+        if (res?.membership) {
+          setMembership(res.membership);
+          setCurrentUser(res.membership.role);
+          setCanInvite(!inviteToken && (res.memberCount === null || res.memberCount < 2));
+          if (res.partnerEmail) {
+            localStorage.setItem('noapp_partner_email', res.partnerEmail);
+          }
           if (inviteToken) {
             const isAlbertoAnabel =
               settings.parent1Name?.toLowerCase() === 'alberto' &&
@@ -253,6 +225,8 @@ export default function App() {
             }
           }
         }
+      } catch (err) {
+        console.error('Error cargando membresía:', err);
       } finally {
         setMembershipLoading(false);
       }
@@ -264,151 +238,127 @@ export default function App() {
   const [partnerJoinedNotice, setPartnerJoinedNotice] = useState(null);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !membership?.family_id) return;
-    const fid = membership.family_id;
+    if (!isBackendConfigured || !membership?.family_id) return;
 
-    const refreshCanInvite = async (payload) => {
-      const { data: members, count } = await supabase
-        .from('family_members')
-        .select('user_id, email', { count: 'exact' })
-        .eq('family_id', fid);
-      if (count !== null) {
-        setCanInvite(!inviteToken && count < 2);
-      }
-      const partner = members?.find((m) => m.user_id !== session?.user?.id);
-      if (partner?.email) {
-        localStorage.setItem('noapp_partner_email', partner.email);
-      }
-      if (payload?.eventType === 'INSERT' && payload?.new?.user_id && payload.new.user_id !== session?.user?.id) {
-        const name = payload.new.display_name || payload.new.email || 'El otro progenitor';
-        setPartnerJoinedNotice(`✅ ${name} ha aceptado la invitación y se ha unido a la familia.`);
+    const refreshCanInvite = async () => {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const res = await familyApi.getStatus();
+        if (res?.memberCount !== undefined) {
+          const hadCanInvite = canInvite;
+          setCanInvite(!inviteToken && res.memberCount < 2);
+          if (hadCanInvite && res.memberCount >= 2 && res.partnerName) {
+            setPartnerJoinedNotice(`✅ ${res.partnerName} ha aceptado la invitación y se ha unido a la familia.`);
+          }
+        }
+        if (res?.partnerEmail) {
+          localStorage.setItem('noapp_partner_email', res.partnerEmail);
+        }
+      } catch {
+        // ignore transient polling errors
       }
     };
 
-    const channel = supabase
-      .channel(`family_members_${fid}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'family_members', filter: `family_id=eq.${fid}` },
-        refreshCanInvite
-      )
-      .subscribe();
-
+    const interval = setInterval(refreshCanInvite, 20000);
     window.addEventListener('focus', refreshCanInvite);
     return () => {
-      supabase.removeChannel(channel);
+      clearInterval(interval);
       window.removeEventListener('focus', refreshCanInvite);
     };
-  }, [membership?.family_id, inviteToken, session?.user?.id]);
+  }, [membership?.family_id, inviteToken, canInvite]);
 
-  // Cargar datos compartidos de la familia desde Supabase
+  // Cargar datos compartidos de la familia desde el backend
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !membership?.family_id) return;
+    if (!isBackendConfigured || !membership?.family_id) return;
 
     async function fetchRemote() {
-      const fid = membership.family_id;
-      const [daysRes, reqsRes, payRes, famRes] = await Promise.all([
-        supabase.from('custody_days').select('*').eq('family_id', fid),
-        supabase.from('change_requests').select('*').eq('family_id', fid).order('created_at', { ascending: false }),
-        supabase.from('payments').select('*').eq('family_id', fid).order('date', { ascending: false }),
-        supabase.from('families').select('settings, pending_settings').eq('id', fid).single()
-      ]);
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const remote = await dataApi.fetchAll();
 
-      if (!famRes.error && famRes.data) {
-        if (famRes.data.settings) {
-          setSettings({ ...DEFAULT_SETTINGS, ...famRes.data.settings });
+        if (remote.settings) {
+          setSettings({ ...DEFAULT_SETTINGS, ...remote.settings });
         }
-        if (famRes.data.pending_settings !== undefined) {
-          setPendingSettings(famRes.data.pending_settings || null);
+        if (remote.pendingSettings !== undefined) {
+          setPendingSettings(remote.pendingSettings || null);
         }
+
+        setData((prev) => {
+          const nextDays = Array.isArray(remote.days) ? {} : { ...prev.days };
+          if (Array.isArray(remote.days)) {
+            remote.days.forEach((row) => {
+              if (row.custody || row.note || row.photo) {
+                nextDays[row.date_key] = {
+                  ...(row.custody ? { custody: row.custody } : {}),
+                  ...(row.note ? { note: row.note } : {}),
+                  ...(row.photo ? { photo: row.photo } : {})
+                };
+              }
+            });
+          }
+
+          const nextReqs = Array.isArray(remote.changeRequests)
+            ? remote.changeRequests.map((r) => ({
+                id: r.id,
+                dateKey: r.date_key,
+                targetCustody: r.target_custody,
+                compensationType: r.compensation_type || 'owed',
+                exchangeDate: r.exchange_date || null,
+                reason: r.reason || '',
+                proposedBy: r.proposed_by,
+                approvals: { me: Boolean(r.approved_me), mom: Boolean(r.approved_mom) },
+                createdAt: r.created_at
+              }))
+            : prev.changeRequests;
+
+          const nextPayments = Array.isArray(remote.payments)
+            ? remote.payments.map((p) => {
+                const prevMatch = prev.payments.find((x) => x.id === p.id);
+                return {
+                  id: p.id,
+                  date: p.date,
+                  amount: Number(p.amount),
+                  concept: p.concept,
+                  status: p.status,
+                  note: p.note || '',
+                  createdBy: p.created_by || prevMatch?.createdBy || 'me',
+                  confirmedByReceiver: p.confirmed_by_receiver !== undefined ? Boolean(p.confirmed_by_receiver) : Boolean(prevMatch?.confirmedByReceiver)
+                };
+              })
+            : prev.payments;
+
+          return { ...prev, days: nextDays, changeRequests: nextReqs, payments: nextPayments };
+        });
+      } catch (err) {
+        console.error('Error sincronizando datos remotos:', err);
       }
-
-      setData((prev) => {
-        const nextDays = !daysRes.error && daysRes.data ? {} : { ...prev.days };
-        if (!daysRes.error && daysRes.data) {
-          daysRes.data.forEach((row) => {
-            if (row.custody || row.note || row.photo) {
-              nextDays[row.date_key] = {
-                ...(row.custody ? { custody: row.custody } : {}),
-                ...(row.note ? { note: row.note } : {}),
-                ...(row.photo ? { photo: row.photo } : {})
-              };
-            }
-          });
-        }
-
-        const nextReqs = reqsRes.data
-          ? reqsRes.data.map((r) => ({
-              id: r.id,
-              dateKey: r.date_key,
-              targetCustody: r.target_custody,
-              compensationType: r.compensation_type || 'owed',
-              exchangeDate: r.exchange_date || null,
-              reason: r.reason || '',
-              proposedBy: r.proposed_by,
-              approvals: { me: Boolean(r.approved_me), mom: Boolean(r.approved_mom) },
-              createdAt: r.created_at
-            }))
-          : prev.changeRequests;
-
-        const nextPayments = payRes.data
-          ? payRes.data.map((p) => {
-              const prevMatch = prev.payments.find((x) => x.id === p.id);
-              return {
-                id: p.id,
-                date: p.date,
-                amount: Number(p.amount),
-                concept: p.concept,
-                status: p.status,
-                note: p.note || '',
-                createdBy: p.created_by || prevMatch?.createdBy || 'me',
-                confirmedByReceiver: p.confirmed_by_receiver !== undefined ? Boolean(p.confirmed_by_receiver) : Boolean(prevMatch?.confirmedByReceiver)
-              };
-            })
-          : prev.payments;
-
-        return { ...prev, days: nextDays, changeRequests: nextReqs, payments: nextPayments };
-      });
     }
 
     fetchRemote();
+    const interval = setInterval(fetchRemote, 20000);
+    window.addEventListener('focus', fetchRemote);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', fetchRemote);
+    };
   }, [membership?.family_id]);
 
   const handleCreateFamily = async (e) => {
     e.preventDefault();
     setFamilyError('');
-    if (!supabase || !session?.user) return;
+    if (!session?.user) return;
     const name = familyName.trim() || 'Mi Familia';
-    const displayName = session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Padre/Madre';
 
-    const { data: fam, error } = await supabase
-      .from('families')
-      .insert({ name, created_by: session.user.id })
-      .select()
-      .single();
-
-    if (error) {
-      setFamilyError(error.message || 'Error al crear la familia');
-      return;
-    }
-
-    if (fam) {
-      const member = {
-        family_id: fam.id,
-        user_id: session.user.id,
-        role: selectedRole,
-        display_name: displayName,
-        email: session.user.email
-      };
-      const { error: memberError } = await supabase.from('family_members').insert(member);
-      if (memberError) {
-        setFamilyError(memberError.message || 'Error al unir miembro a la familia');
-        return;
+    try {
+      const res = await familyApi.createFamily({ name, role: selectedRole });
+      if (res?.membership) {
+        setMembership(res.membership);
+        setCanInvite(true);
+        setCurrentUser(selectedRole);
+        setShowSettingsModal(true);
       }
-      setMembership(member);
-      setCanInvite(true);
-      setCurrentUser(selectedRole);
-      setShowSettingsModal(true);
+    } catch (err) {
+      setFamilyError(err.message || 'Error al crear la familia');
     }
   };
 
@@ -427,18 +377,18 @@ export default function App() {
       }
       return { ...prev, days: nextDays };
     });
-    if (isSupabaseConfigured && supabase && membership?.family_id) {
+    if (isBackendConfigured && membership?.family_id) {
       const finalPhoto = photo !== undefined ? photo : data.days[dateKey]?.photo;
-      supabase.from('custody_days').upsert({
-        family_id: membership.family_id,
-        date_key: dateKey,
-        custody: custody || null,
-        note: note || null,
-        photo: finalPhoto || null,
-        updated_at: new Date().toISOString()
-      }).then(({ error }) => {
-        if (error) console.error('Error guardando día en Supabase:', error);
-      });
+      dataApi
+        .upsertDay({
+          dateKey,
+          custody: custody || null,
+          note: note || null,
+          photo: finalPhoto || null
+        })
+        .catch((error) => {
+          console.error('Error guardando día:', error);
+        });
     }
   };
 
@@ -461,24 +411,10 @@ export default function App() {
       ...prev,
       changeRequests: [req, ...(prev.changeRequests || [])]
     }));
-    if (isSupabaseConfigured && supabase && membership?.family_id) {
-      supabase.from('change_requests').insert({
-        id: req.id,
-        family_id: membership.family_id,
-        date_key: req.dateKey,
-        target_custody: req.targetCustody,
-        compensation_type: req.compensationType,
-        exchange_date: req.exchangeDate,
-        reason: req.reason,
-        proposed_by: req.proposedBy,
-        approved_me: req.approvals.me,
-        approved_mom: req.approvals.mom,
-        created_at: req.createdAt
-      }).then(({ error }) => {
-        if (error) {
-          console.error('Error guardando solicitud en Supabase:', error);
-          alert('No se pudo guardar la solicitud en Supabase: ' + error.message);
-        }
+    if (isBackendConfigured && membership?.family_id) {
+      dataApi.createChangeRequest(req).catch((error) => {
+        console.error('Error guardando solicitud:', error);
+        alert('No se pudo guardar la solicitud: ' + error.message);
       });
     }
   };
@@ -530,15 +466,26 @@ export default function App() {
           returned: target.compensationType === 'swap'
         };
 
-        if (isSupabaseConfigured && supabase && membership?.family_id) {
-          supabase.from('custody_days').upsert({
-            family_id: membership.family_id,
-            date_key: target.dateKey,
+        if (isBackendConfigured && membership?.family_id) {
+          dataApi.upsertDay({
+            dateKey: target.dateKey,
             custody: target.targetCustody || null,
             note: existing.note || null,
-            updated_at: new Date().toISOString()
-          });
-          supabase.from('change_requests').delete().eq('id', id);
+            photo: existing.photo || null
+          }).catch((e) => console.error('Error actualizando día:', e));
+
+          if (target.compensationType === 'swap' && target.exchangeDate) {
+            const swapOwner = target.targetCustody === 'me' ? 'mom' : 'me';
+            const exExisting = nextDays[target.exchangeDate] || {};
+            dataApi.upsertDay({
+              dateKey: target.exchangeDate,
+              custody: swapOwner,
+              note: exExisting.note || null,
+              photo: exExisting.photo || null
+            }).catch((e) => console.error('Error actualizando día intercambio:', e));
+          }
+
+          dataApi.deleteChangeRequest(id).catch((e) => console.error('Error eliminando solicitud:', e));
         }
         return {
           ...prev,
@@ -548,11 +495,14 @@ export default function App() {
         };
       }
 
-      if (isSupabaseConfigured && supabase) {
-        supabase
-          .from('change_requests')
-          .update({ approved_me: nextApprovals.me, approved_mom: nextApprovals.mom })
-          .eq('id', id);
+      if (isBackendConfigured) {
+        dataApi
+          .updateChangeRequest({
+            id,
+            approvedMe: nextApprovals.me,
+            approvedMom: nextApprovals.mom
+          })
+          .catch((e) => console.error('Error aprobando solicitud:', e));
       }
       return {
         ...prev,
@@ -577,15 +527,12 @@ export default function App() {
       ...prev,
       changeRequests: (prev.changeRequests || []).filter((r) => r.id !== id)
     }));
-    if (isSupabaseConfigured && supabase) {
-      let query = supabase.from('change_requests').delete().eq('id', id);
-      if (membership?.family_id) {
-        query = query.eq('family_id', membership.family_id);
-      }
-      const { error } = await query;
-      if (error) {
-        console.error('Error eliminando solicitud en Supabase:', error);
-        alert('No se pudo eliminar la solicitud en Supabase: ' + error.message);
+    if (isBackendConfigured) {
+      try {
+        await dataApi.deleteChangeRequest(id);
+      } catch (error) {
+        console.error('Error eliminando solicitud:', error);
+        alert('No se pudo eliminar la solicitud: ' + error.message);
       }
     }
   };
@@ -602,17 +549,9 @@ export default function App() {
       ...prev,
       payments: [...prev.payments, newPayment]
     }));
-    if (isSupabaseConfigured && supabase && membership?.family_id) {
-      supabase.from('payments').insert({
-        id: newPayment.id,
-        family_id: membership.family_id,
-        date: newPayment.date,
-        amount: newPayment.amount,
-        concept: newPayment.concept,
-        status: newPayment.status,
-        note: newPayment.note || ''
-      }).then(({ error }) => {
-        if (error) console.error('Error guardando pago en Supabase:', error);
+    if (isBackendConfigured && membership?.family_id) {
+      dataApi.createPayment(newPayment).catch((error) => {
+        console.error('Error guardando pago:', error);
       });
     }
   };
@@ -624,6 +563,11 @@ export default function App() {
         p.id === id ? { ...p, confirmedByReceiver: true } : p
       )
     }));
+    if (isBackendConfigured && membership?.family_id) {
+      dataApi.updatePayment({ id, confirmedByReceiver: true }).catch((error) => {
+        console.error('Error confirmando pago:', error);
+      });
+    }
   };
 
   const handleTogglePaymentStatus = (id) => {
@@ -632,8 +576,10 @@ export default function App() {
         p.id === id ? { ...p, status: p.status === 'paid' ? 'pending' : 'paid' } : p
       );
       const updated = nextPayments.find((p) => p.id === id);
-      if (updated && isSupabaseConfigured && supabase) {
-        supabase.from('payments').update({ status: updated.status }).eq('id', id);
+      if (updated && isBackendConfigured) {
+        dataApi.updatePayment({ id, status: updated.status }).catch((error) => {
+          console.error('Error actualizando estado de pago:', error);
+        });
       }
       return { ...prev, payments: nextPayments };
     });
@@ -644,15 +590,12 @@ export default function App() {
       ...prev,
       payments: prev.payments.filter((p) => p.id !== id)
     }));
-    if (isSupabaseConfigured && supabase) {
-      let query = supabase.from('payments').delete().eq('id', id);
-      if (membership?.family_id) {
-        query = query.eq('family_id', membership.family_id);
-      }
-      const { error } = await query;
-      if (error) {
-        console.error('Error eliminando pago en Supabase:', error);
-        alert('No se pudo eliminar el pago en Supabase: ' + error.message);
+    if (isBackendConfigured) {
+      try {
+        await dataApi.deletePayment(id);
+      } catch (error) {
+        console.error('Error eliminando pago:', error);
+        alert('No se pudo eliminar el pago: ' + error.message);
       }
     }
   };
@@ -692,7 +635,7 @@ export default function App() {
   };
 
   // Si Supabase está configurado: mostrar AuthScreen si no hay sesión, o Crear Familia si no tiene familia aún
-  if (isSupabaseConfigured) {
+  if (isBackendConfigured) {
     if (authLoading || (session && membershipLoading)) {
       return <div className="auth-container"><p>Cargando...</p></div>;
     }
@@ -727,7 +670,7 @@ export default function App() {
               {familyError && <p className="auth-error">{familyError}</p>}
               <button type="submit" className="btn btn-primary">Crear espacio familiar</button>
             </form>
-            <button type="button" className="btn-link" onClick={() => supabase.auth.signOut()}>
+            <button type="button" className="btn-link" onClick={() => authApi.signOut()}>
               Cerrar sesión
             </button>
           </div>
@@ -808,14 +751,14 @@ export default function App() {
           </nav>
 
           <div className={`header-actions ${menuOpen ? 'open' : ''}`} style={{ alignItems: 'center', justifyContent: 'flex-start' }}>
-            {isSupabaseConfigured && session ? (
+            {isBackendConfigured && session ? (
               <>
                 {membership && canInvite && (
                   <button className="btn btn-primary btn-sm" onClick={() => { setShowInviteModal(true); setMenuOpen(false); }}>
                     Invitar
                   </button>
                 )}
-                <button className="btn btn-secondary btn-sm" onClick={() => supabase.auth.signOut()}>
+                <button className="btn btn-secondary btn-sm" onClick={() => authApi.signOut()}>
                   Salir
                 </button>
               </>
@@ -828,7 +771,7 @@ export default function App() {
 
         <div className="header-title desktop-only-logo" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
           <img src="/logo.png" alt="CustodiApp" className="app-logo" />
-          {isSupabaseConfigured && session ? (
+          {isBackendConfigured && session ? (
             membership && (
               <span className="user-label" style={{ fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                 <strong>{membership.display_name}</strong>
@@ -926,7 +869,7 @@ export default function App() {
           settings={pendingSettings?.settings || settings}
           currentUser={currentUser}
           onSave={handleProposeSettings}
-          onSaveAndInvite={isSupabaseConfigured && membership && canInvite ? () => setShowInviteModal(true) : null}
+          onSaveAndInvite={isBackendConfigured && membership && canInvite ? () => setShowInviteModal(true) : null}
           onClose={() => setShowSettingsModal(false)}
         />
       )}

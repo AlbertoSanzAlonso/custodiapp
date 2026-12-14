@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase.js';
+import { authApi } from '../lib/api.js';
 
 export default function AuthScreen({ inviteToken }) {
+  const resetToken = new URLSearchParams(window.location.search).get('reset');
+
   const savedCreds = (() => {
     try {
       return JSON.parse(localStorage.getItem('noapp_remember_credentials') || 'null');
@@ -27,28 +29,29 @@ export default function AuthScreen({ inviteToken }) {
     setLoading(true);
 
     try {
+      if (resetToken) {
+        if (password !== confirmPassword) {
+          throw new Error('Las contraseñas no coinciden.');
+        }
+        await authApi.confirmPasswordReset(resetToken, password);
+        window.history.replaceState({}, '', window.location.pathname);
+        setMessage('Contraseña actualizada correctamente. Ya puedes iniciar sesión.');
+        setPassword('');
+        setConfirmPassword('');
+        return;
+      }
+
       if (isRegister) {
         if (password !== confirmPassword) {
           throw new Error('Las contraseñas no coinciden.');
         }
-        const { data, error: signUpError } = await supabase.auth.signUp({
+        await authApi.signUp({
           email,
           password,
-          options: {
-            emailRedirectTo: window.location.origin + window.location.search,
-            data: { display_name: displayName.trim() || email.split('@')[0] }
-          }
+          displayName: displayName.trim() || email.split('@')[0]
         });
-        if (signUpError) throw signUpError;
-        if (!data.session) {
-          setMessage('Cuenta creada. Revisa tu correo para verificar tu email y luego inicia sesión.');
-        }
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
-        if (signInError) throw signInError;
+        await authApi.signIn({ email, password });
         if (rememberMe) {
           localStorage.setItem('noapp_remember_credentials', JSON.stringify({ email, password }));
         } else {
@@ -71,10 +74,7 @@ export default function AuthScreen({ inviteToken }) {
     }
     setLoading(true);
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin
-      });
-      if (resetError) throw resetError;
+      await authApi.requestPasswordReset(email.trim());
       setMessage('Te hemos enviado un correo para restablecer tu contraseña.');
     } catch (err) {
       setError(err.message || 'No se pudo enviar el correo de recuperación');
@@ -88,13 +88,15 @@ export default function AuthScreen({ inviteToken }) {
       <div className="auth-card">
         <img src="/logo.png" alt="CustodiApp" className="auth-logo" />
         <p className="subtitle" style={{ textAlign: 'center' }}>
-          {inviteToken
-            ? 'Has recibido una invitación familiar. Regístrate o inicia sesión para unirte.'
-            : 'Calendario de custodia compartido y control de manutención'}
+          {resetToken
+            ? 'Introduce tu nueva contraseña para recuperar el acceso.'
+            : inviteToken
+              ? 'Has recibido una invitación familiar. Regístrate o inicia sesión para unirte.'
+              : 'Calendario de custodia compartido y control de manutención'}
         </p>
 
         <form onSubmit={handleSubmit} className="auth-form">
-          {isRegister && (
+          {!resetToken && isRegister && (
             <div className="form-group">
               <label htmlFor="auth-name">Tu nombre</label>
               <input
@@ -108,20 +110,22 @@ export default function AuthScreen({ inviteToken }) {
             </div>
           )}
 
-          <div className="form-group">
-            <label htmlFor="auth-email">Email</label>
-            <input
-              id="auth-email"
-              type="email"
-              placeholder="tu@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
+          {!resetToken && (
+            <div className="form-group">
+              <label htmlFor="auth-email">Email</label>
+              <input
+                id="auth-email"
+                type="email"
+                placeholder="tu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+          )}
 
           <div className="form-group">
-            <label htmlFor="auth-password">Contraseña</label>
+            <label htmlFor="auth-password">{resetToken ? 'Nueva contraseña' : 'Contraseña'}</label>
             <input
               id="auth-password"
               type="password"
@@ -133,7 +137,7 @@ export default function AuthScreen({ inviteToken }) {
             />
           </div>
 
-          {isRegister && (
+          {(isRegister || resetToken) && (
             <div className="form-group">
               <label htmlFor="auth-confirm-password">Confirmar contraseña</label>
               <input
@@ -148,7 +152,7 @@ export default function AuthScreen({ inviteToken }) {
             </div>
           )}
 
-          {!isRegister && (
+          {!isRegister && !resetToken && (
             <label className="checkbox-row" style={{ marginTop: 0 }}>
               <input
                 type="checkbox"
@@ -163,23 +167,31 @@ export default function AuthScreen({ inviteToken }) {
           {message && <p className="auth-success">{message}</p>}
 
           <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'Procesando...' : isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
+            {loading
+              ? 'Procesando...'
+              : resetToken
+                ? 'Guardar nueva contraseña'
+                : isRegister
+                  ? 'Crear cuenta'
+                  : 'Iniciar sesión'}
           </button>
         </form>
 
-        <button
-          type="button"
-          className="btn-link"
-          onClick={() => {
-            setIsRegister((r) => !r);
-            setError('');
-            setMessage('');
-          }}
-        >
-          {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
-        </button>
+        {!resetToken && (
+          <button
+            type="button"
+            className="btn-link"
+            onClick={() => {
+              setIsRegister((r) => !r);
+              setError('');
+              setMessage('');
+            }}
+          >
+            {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
+          </button>
+        )}
 
-        {!isRegister && (
+        {!isRegister && !resetToken && (
           <button
             type="button"
             className="btn-link"

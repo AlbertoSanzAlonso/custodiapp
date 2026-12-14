@@ -16,15 +16,16 @@ Aplicación web construida con **React + Vite** para llevar el registro comparti
 - **Pagos de manutención**:
   - Registro de pagos, conceptos, estado (*Pagado* / *Pendiente*), filtros por año y exportación a **CSV**.
 - **Sincronización y copias de seguridad**:
-  - Soporte para **Supabase** (datos compartidos en la nube entre dispositivos) con respaldo automático en `localStorage`.
+  - Backend en **Vercel Serverless Functions (`/api`) + Neon (PostgreSQL)** con respaldo automático en `localStorage`.
   - Exportación e importación completa en **JSON**.
 
-## Despliegue en Vercel + Supabase
+## Despliegue en Vercel + Neon (PostgreSQL)
 
-1. Crea un proyecto en [Supabase](https://supabase.com/) y ejecuta el SQL de [`supabase/schema.sql`](supabase/schema.sql) en el **SQL Editor**.
-2. Copia `.env.example` a `.env` (para desarrollo local) o añade las variables en **Vercel → Environment Variables**:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
+1. Crea una base de datos en [Neon](https://neon.tech/) (o desde **Vercel → Storage → Neon**) y ejecuta el SQL de [`db/schema.sql`](db/schema.sql) en el **SQL Editor**.
+2. Añade las variables de entorno en **Vercel → Environment Variables** (o en `.env` para desarrollo local con `vercel dev`):
+   - `DATABASE_URL` (cadena de conexión PostgreSQL de Neon)
+   - `AUTH_SECRET` (clave secreta para firmar los tokens JWT de sesión)
+   - `SMTP_USER` y `SMTP_PASS` (opcional, para envío de correos y recuperación de contraseña)
 
 ## Desarrollo local
 
@@ -32,3 +33,4 @@ Aplicación web construida con **React + Vite** para llevar el registro comparti
 npm install
 npm run dev
 ```
+
